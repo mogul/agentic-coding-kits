@@ -20,6 +20,7 @@ SKILL_MD="$SKILL_DIR/SKILL.md"
 CHECK_PY="$SKILL_DIR/assets/first-mate-check.py"
 WAIT_SH="$SKILL_DIR/assets/first-mate-wait.sh"
 PLUGINS_SH="$KIT_DIR/files/home/paseo-plugins-install.sh"
+STACK_SH="$KIT_DIR/files/home/gh-stack-install.sh"
 PYTHON_BIN="${PYTHON_BIN:-python3}"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/personal-verify.XXXXXX")" || { echo "mktemp failed" >&2; exit 1; }
 
@@ -33,7 +34,7 @@ info() { printf '\n\033[1m%s\033[0m\n' "$1"; }
 trap 'rm -rf "$WORK" >/dev/null 2>&1 || true' EXIT INT TERM
 
 info "0. Preconditions"
-for f in "$SPEC" "$SKILL_MD" "$CHECK_PY" "$WAIT_SH" "$PLUGINS_SH"; do
+for f in "$SPEC" "$SKILL_MD" "$CHECK_PY" "$WAIT_SH" "$PLUGINS_SH" "$STACK_SH"; do
   if [ -f "$f" ]; then
     ok "present: ${f#"$KIT_DIR"/}"
   else
@@ -132,7 +133,7 @@ for rel, digest in sorted(locked.items()):
         errors.append("missing: " + rel)
     elif hashlib.sha256(open(path, "rb").read()).hexdigest() != digest:
         errors.append("differs from lock: " + rel)
-own = ("files/home/.agents/skills/paseo-first-mate/", "files/home/paseo-plugins-install.sh",
+own = ("files/home/.agents/skills/paseo-first-mate/", "files/home/paseo-plugins-install.sh", "files/home/gh-stack-install.sh",
        "files/home/.agents/skills/diagram-design/", "files/home/.agents/licenses/diagram-design-LICENSE",
        "files/home/.agents/skills/show-me/")
 for item in lock.get("thirdParty", []):
@@ -341,6 +342,38 @@ $calls
 EOF_CALLS
 [ "$plug_bad" -eq 0 ] && ok "installer is mode 0755, wired to a background startup command, github.com (and registry.npmjs.org for npm sources) allow-listed, guarded at run time, and every plugin is pinned"
 
+info "3d2. gh stack installer is wired and pinned"
+# The installer pins the extension tag, checks the binary's sha256 against a recorded
+# digest, and pins the skill to a full commit. See docs/decisions/0006.
+stack_bad=0
+spec_commands="$(awk '/^commands:/ {c=1; next} /^[A-Za-z]/ {c=0} c' "$SPEC" | grep -vE '^[[:space:]]*#')"
+spec_caps="$(awk '/^caps:/ {c=1; next} /^[A-Za-z]/ {c=0} c' "$SPEC" | grep -vE '^[[:space:]]*#')"
+rec="$(awk -v p="/home/agent/gh-stack-install.sh" '$0 == "  - path: " p {f=1; next} f && /mode:/ {gsub(/"/,"",$2); print $2; exit}' "$SPEC")"
+[ "$rec" = "0755" ] || { bad "spec record for gh-stack-install.sh is missing or not mode 0755 (got '${rec:-<none>}')"; stack_bad=1; }
+[ -x "$STACK_SH" ] || { bad "gh-stack-install.sh lost its executable bit"; stack_bad=1; }
+printf '%s\n' "$spec_commands" | grep -q 'sh /home/agent/gh-stack-install.sh' || { bad "no startup command runs gh-stack-install.sh"; stack_bad=1; }
+for host in github.com api.github.com release-assets.githubusercontent.com; do
+  printf '%s\n' "$spec_caps" | grep -qE "^[[:space:]]+-[[:space:]]+${host//./\\.}[[:space:]]*\$" || { bad "caps.network.allow does not list $host (needed by gh-stack-install.sh)"; stack_bad=1; }
+done
+grep -qE '^STACK_TAG="v[0-9]+\.[0-9]+\.[0-9]+"$' "$STACK_SH" || { bad "STACK_TAG is not an exact version tag"; stack_bad=1; }
+grep -qE '^STACK_COMMIT="[0-9a-f]{40}"$' "$STACK_SH" || { bad "STACK_COMMIT is not a full commit SHA"; stack_bad=1; }
+[ "$(grep -cE '^STACK_SHA256_LINUX_[A-Z0-9_]+="[0-9a-f]{64}"$' "$STACK_SH")" -ge 2 ] || { bad "STACK_SHA256_* digests are missing"; stack_bad=1; }
+stack_installs="$(grep -nE '\bgh (extension|skill) install\b' "$STACK_SH" | grep -vE '^[0-9]+:[[:space:]]*#' || true)"
+if [ "$(printf '%s\n' "$stack_installs" | grep -c .)" -ne 2 ] || [ "$(printf '%s\n' "$stack_installs" | grep -c -- '--pin')" -ne 2 ]; then
+  bad "gh-stack-install.sh must have exactly two installs, both with --pin"
+  printf '%s\n' "$stack_installs" | sed 's/^/  | /' >&2
+  stack_bad=1
+fi
+grep -qF 'gh extension remove gh-stack' "$STACK_SH" || { bad "the digest-mismatch removal is missing"; stack_bad=1; }
+if "$PYTHON_BIN" "$KIT_DIR/scripts/test-gh-stack-install.py" >"$WORK/stack.log" 2>&1; then
+  :
+else
+  bad "gh-stack-install.sh behaviour tests failed"
+  sed 's/^/  | /' "$WORK/stack.log" >&2
+  stack_bad=1
+fi
+[ "$stack_bad" -eq 0 ] && ok "gh stack installer is mode 0755, wired to a background startup command, pinned and digest-checked, hosts allow-listed, behaviour tests pass ($(grep -c ' ok$' "$WORK/stack.log") tests)"
+
 info "3e. Diagram Design provenance and offline export guard"
 if "$PYTHON_BIN" "$KIT_DIR/scripts/test-diagram-design.py" >"$WORK/diagram.log" 2>&1; then
   ok "Diagram Design hashes, offline templates, guarded SVG export and browser denial tests pass"
@@ -372,8 +405,14 @@ else
   bad "paseo-plugins-install.sh has a syntax error"
   sed 's/^/  | /' "$WORK/plugins-sh.log" >&2
 fi
+if sh -n "$STACK_SH" 2>"$WORK/stack-sh.log"; then
+  ok "gh-stack-install.sh parses as POSIX sh"
+else
+  bad "gh-stack-install.sh has a syntax error"
+  sed 's/^/  | /' "$WORK/stack-sh.log" >&2
+fi
 if command -v shellcheck >/dev/null 2>&1; then
-  if shellcheck --severity=warning "$WAIT_SH" "$PLUGINS_SH" "$0" "$KIT_DIR/scripts/test-wait-lock" >"$WORK/shellcheck.log" 2>&1; then
+  if shellcheck --severity=warning "$WAIT_SH" "$PLUGINS_SH" "$STACK_SH" "$0" "$KIT_DIR/scripts/test-wait-lock" >"$WORK/shellcheck.log" 2>&1; then
     ok "shellcheck --severity=warning passes"
   else
     bad "shellcheck --severity=warning failed"

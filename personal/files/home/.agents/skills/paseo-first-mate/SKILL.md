@@ -1,7 +1,7 @@
 ---
 name: paseo-first-mate
 id: paseo-first-mate
-version: "1.6.0"
+version: "1.7.0"
 title: "Paseo First Mate"
 description: "Coordinate a multi-issue engineering effort through isolated Paseo workspaces, structured GitHub metadata, dependency-aware delivery, change-detecting follow-up, and a durable handoff."
 type: skill
@@ -71,6 +71,8 @@ portability:
   chatgpt: false
   generic_llm: false
 changelog:
+  - version: "1.7.0"
+    changes: "One status map (`tmp/STATUS-MAP.md`, `references/status-map.md`) replaces the separate handoff and status doc: a file-tree Path to main with one self-contained row per PR, `→you [key]` markers with footnoted commands, goal and remaining work only, no log. Merge sweep: a merged or closed PR's agents, workspaces, worktrees, branches, scratch, and then its row are retired in the same turn, under a recorded standing permission. Prerequisites now check and fix `gh`, the pinned `gh stack` extension, and its skill. Security findings are held privately only once the code has landed. Progress-only finish notices are not final reports; approval-dismissing pushes are named before they happen; stacks merge bottom-up with `gh stack merge`; cancelled duplicate runs are checked before being read as failures. Detector: pending-check counts, agent idle/running flips, and single failed queries no longer wake the loop, and a hung detector run is killed after 240 seconds. The kit installs `gh stack` and its skill at startup (ADR 0006)."
   - version: "1.6.0"
     changes: "Add a compact state checkpoint (active owner, next blocking decision, CI and dependency state, next action) required before delegating or relaying a significant follow-up, and a repeated-action stop rule: pause, read the checkpoint, and say why the next action differs before repeating a discretionary status check or delegation. Observed coordination sessions grew costly through repeated handoffs, status narration, and repeated actions. No authority or safety rule changes."
   - version: "1.5.0"
@@ -132,6 +134,34 @@ Single-change and read-only work are covered by `avoid_when` above.
 
 - Paseo projects registered for every repository in scope.
 - Authenticated GitHub CLI with the minimum required permissions.
+- **Stacking tooling, checked before any stack work.** Run this in order and fix what
+  fails; do not stop to ask the user each time. Ask once for standing permission to
+  install and upgrade these tools, and record it in the status map's Standing rules.
+  1. `gh --version` is 2.90.0 or later (the first release with `gh skill`), and
+     `gh skill install --help` lists `--pin`. If not, upgrade `gh`: `brew upgrade gh`
+     on macOS; on Debian or Ubuntu with GitHub's apt source,
+     `sudo apt-get update && sudo apt-get install --only-upgrade gh`; otherwise
+     download the release tarball from `github.com/cli/cli/releases`, check it
+     against the release's checksums file, and put the binary in `~/.local/bin`
+     ahead of the old one on `PATH`. Never pipe a downloaded script into a shell.
+  2. The `gh stack` extension is installed and verified. If `gh extension list` has no
+     `github/gh-stack`, run `gh extension install github/gh-stack --pin v0.3.0`. `gh`
+     does not verify the downloaded binary, so before you run it even once (including
+     `gh stack --help`), compare its sha256 with the digest the release publishes for
+     your platform (`gh api repos/github/gh-stack/releases/tags/v0.3.0
+     --jq '.assets[] | "\(.name) \(.digest)"'`; the binary is
+     `~/.local/share/gh/extensions/gh-stack/gh-stack`), run `gh extension remove
+     gh-stack` on a mismatch, and confirm it is gone.
+  3. The gh-stack skill is installed: `~/.agents/skills/gh-stack/SKILL.md` exists. If
+     not: `gh skill install github/gh-stack gh-stack
+     --pin 2a49e6751238633db504655d8a8eba3e433e827d --agent universal --scope user`
+     (the commit of tag v0.3.0). Read what it installed before relying on it.
+  4. Re-run 1 to 3. If anything still fails, report `BLOCKED` with the failing command
+     and its output. Do not stack by hand, and do not skip the check.
+
+  The kit's startup step does 2 and 3 at sandbox start when `gh` is new enough; this
+  list is what you run when it did not. To move the pins, change this list, the
+  startup script, and its digests together.
 - Repository instructions loaded from each target checkout, including its
   one-command verification.
 - A durable tracker containing the epic and implementation issues.
@@ -166,8 +196,21 @@ Single-change and read-only work are covered by `avoid_when` above.
 8. Never archive dirty, unpushed, unrecoverable, or intentionally retained work.
 9. Never include token, key, credential, or secret values in prompts, logs, API
    calls, comments, or handoff documents.
-10. Hold security-relevant findings (guest-integrity, downgrade, trust-boundary)
-    privately and ask the user how to proceed. Do not file them as public issues.
+10. Security-relevant findings (guest-integrity, downgrade, trust-boundary): tell the
+    user immediately, in your next message and not at the next scheduled report, and
+    keep exploit detail out of any public place. How privately you handle the rest
+    depends on whether the vulnerable code has landed.
+    - **Only in an open, unmerged PR**, with no deploy, preview, release branch, or fork
+      involved: nobody can run it in the wild yet. Tell the user, then fix it in that PR
+      unless they say otherwise, and describe the change by what it does ("sanitize PATH"), not by how to exploit the old state.
+      Rounds of private handling here add review cycles and protect no one.
+    - **Landed** (on the default branch, in a release, or deployed), or reachable
+      through a preview deploy, a CI job with secrets, a release branch, or a fork:
+      hold it privately and ask the user how to proceed. This includes a flaw in landed
+      code that an open PR's fix would reveal. Do not file a public issue.
+    - **Cannot tell whether it landed:** treat it as landed and ask the user.
+    - A repository's own security policy that is stricter than this wins. Tell the user
+      when it is, because the rule above would otherwise have applied.
 11. Never merge, and never change PR draft/ready state, beyond what the user has
     explicitly granted.
 12. One coordinator per effort. A resumed or forked session is a non-coordinator
@@ -358,6 +401,11 @@ Reuse and self-review:
   check runs, a tool missing from its sandbox). Reproduce them on a clean base,
   or read the exact-head check results yourself, and label what you could not
   confirm.
+- **A finish notice can be a progress report.** An agent's "finished" message that says
+  work is still running, jobs are pending, or nothing is pushed yet is not its final
+  report. Do not act on it, do not relay it as a result, and do not nudge the agent:
+  wait for the final report, or for the agent to go idle without one (then see the next
+  item).
 - **Read a finish notice against the agent's status and your last prompt.** A
   finished notice can be the end of an earlier turn, not the reply to your latest
   follow-up. If the agent shows as running or idle with no new activity after your
@@ -449,9 +497,11 @@ into the lower branch (a plain merge, no force-push). The old head stays an
 ancestor, so the stack above stays valid; only the upper PR needs a sync. Any
 force-push still needs the user's approval.
 
-For stacking PRs that already have reviews, follow `references/stacking.md`; it
-points to the `github/gh-stack` skill for the command details instead of repeating
-them.
+For stacking PRs that already have reviews, and for merging a stack without losing
+its approvals, follow `references/stacking.md`; it points to the `github/gh-stack` skill
+for the command details instead of repeating them. Before any push, restack, or retarget
+of a PR that has approvals, ask which of them it would dismiss (a ruleset with
+`dismiss_stale_reviews_on_push` dismisses on every push), and say so to the user first.
 
 For cross-repository dependencies:
 
@@ -532,7 +582,10 @@ record the choices and any later change in the handoff:
   say one line about what you restarted. If it has a WARNING line (the last
   detector run is stale), run `--show` to see the error, then `stop` and start the
   loop again, and say one line. If it starts with `other`, say so once and do
-  nothing else. Make no tool calls beyond those named.
+  nothing else. Make no tool calls beyond those named. Stay completely silent unless
+  something meaningful changed: a human review or comment, a check's final state or a
+  new failure, a head or PR state change, an agent finishing or erroring, or a
+  decision needed. Never narrate check counts moving while checks are pending.
   ```
 
   Use `paseo heartbeat update <id> --cron ...` to change its cadence.
@@ -551,7 +604,7 @@ Bundled assets:
   permission prompts are watched only when you run `agents on` / `permits on`
   (off by default: the harness already sends finish notices and surfaces permits,
   so watching them here would wake the loop on the coordinator's own actions). A
-  transient API error keeps the previous value and is reported. Manage the watch
+  failed query keeps the previous value, and is reported only after repeated failures (see below). Manage the watch
   list with `add`, `remove`, `prune`, `repo`, `agents`, `permits`, and `list`
   (for example `add branch kits@main`,
   `add workflow kits:deploy.yml@main`); `--show` prints the snapshot without
@@ -570,6 +623,18 @@ Bundled assets:
   - **Each PR line** shows its current head, and `stale-review=[...]` when a
     reviewer's latest approval or change request was made on an older head, so you
     need not work out whether it applies.
+  - **Noise is saved but never wakes you.** Check counts moving while checks are still
+    pending (a failure, or checks settling or starting again, still reports); a
+    watched agent going from idle to running because you prompted it (an agent
+    finishing, closing, erroring, appearing, or disappearing still reports); and a
+    failed query, which keeps the previous value and
+    reports an `ERROR` line only after the same item fails `FIRST_MATE_ERROR_RUNS`
+    runs in a row (default 3), once. `--show` always prints every error. A real change
+    in a PR's head, reviews, comments, or merge state is never filtered.
+  - **A hung detector run is killed** after `FIRST_MATE_DETECTOR_SECS` (default 240),
+    logged to `FIRST_MATE_DIR/.wait.log`, and retried at the next interval. `status`
+    shows the last kill as `last-kill=`. Before this, one hung network call left a loop
+    alive but silent.
   - **Merged and closed items** are pruned from the watch list automatically when
     the report that shows them is saved, and the report says so (`PRUNED ...`).
     `autoprune off` turns that off; `prune` does it on demand.
@@ -640,73 +705,59 @@ mislead it. It cannot see GitHub notifications or review requests on PRs outside
 the watch list. Under `ready-push`, a CI failure is always reported. Quiet
 wake-ups never delay a direct answer: respond to the user when asked.
 
-### 9. Maintain the Durable Handoff
+### 9. Maintain the Status Map
 
-Store the handoff in the coordinator worktree, not another repository checkout.
-Use a repository-local ignored path such as `tmp/FIRST-MATE-HANDOFF.md`. If
-`tmp/` is not ignored, add it to the repository-local `.git/info/exclude` rather
-than changing project ignore policy solely for the coordinator.
+The status map is the one standing file for the effort: the user's live view and your
+durable memory, in one place. It replaces the separate handoff and status doc, so
+"the handoff" anywhere in this skill means the status map. Store it in the coordinator
+worktree, not another repository checkout, at an ignored path: `tmp/STATUS-MAP.md`. If
+`tmp/` is not ignored, add it to the repository-local `.git/info/exclude` rather than
+changing project ignore policy solely for the coordinator.
 
-Template:
+The template, row grammar, and footnote rules are in `references/status-map.md`. The
+shape that matters:
 
-```markdown
-# First Mate Handoff
+- **Needs @human** and **Path to main** come first. Path to main is a tree with one row
+  per PR, grouped by stack, with `main` at the bottom of each group.
+- **One row per PR holds everything about that PR:** status emoji, number, title, head,
+  review state on that head, delegated agent, and any `→you` action. No other section
+  repeats it, so a change is one edit.
+- **`→you [key]`** marks a row whose next action is the user's. The key points to a
+  footnote under the tree holding the exact command or the note for a person. Keys are
+  the PR number plus a short suffix, never a counter. "Needs @human" lists only items
+  not tied to a PR and points at the tagged rows (`grep '→you' tmp/STATUS-MAP.md`).
+- Below the tree: Checkpoint (section 12), Standing rules, Controls, Pending decisions
+  and held items, Parked. Nothing else.
 
-Updated: YYYY-MM-DD HH:MM UTC
+Rules for keeping it:
 
-## Goal
-## Operating Rules
-## Controls
-## Current Coordination State
-(first lines: the checkpoint, section 12)
-## Completed Work
-## Critical Path
-## Parallel Work
-## Authoritative PR and Branch Heads
-## Issue and Metadata State
-## Workspaces and Active Agents
-## Verification Evidence
-## Live Results
-## Merge and Release Order
-## Immediate Next Actions
-## Workspace Safety
-## Fast-Track Grants
-## Pending Decisions and Held Items
-## Wait Log
-```
-
-- **Controls:** coordinator agent ID (`$PASEO_AGENT_ID` of the owner), the wait
-  loop command with its absolute path, interval and cap, the heartbeat ID and cron,
-  schedule status (or "not visible"),
-  agent cap, coordinator and delegated models, permission setup per workspace.
-- **Current Coordination State:** the first section read after each wake-up; it
-  starts with the checkpoint (section 12). Keep the whole file near 200 lines.
-- **Wait Log:** short dated entries only. Clear it periodically: fold
-  durable facts into the state sections, save a gitignored backup under
-  `tmp/archive/`, then empty the log.
-- **Standing rules:** record every user process rule with its date, verbatim
-  where you can: delivery grants, ready-when-green, filing rule, self-review
-  rule, agent reuse, reporting style, things never to touch, and standing answers
-  to routine permission prompts (for example, "external search services are
-  denied; fetching public project sites is allowed"). Apply a recorded policy; ask
-  about anything it does not cover. Rules given mid-session are the most valuable
-  content for a successor.
-- **Status doc and context:** if you keep a status doc (Reporting), record its
-  path. Tell the user when your context window is about 70% full and prepare the
+- **Goal and remaining work only.** There is no completed-work section and no log.
+  What happened lives in git, the PRs, and the issues. Delete a row and its footnotes
+  in the same pass that finishes its sweep (section 10). Remove anything superseded the
+  moment it is superseded: old heads, resolved findings, retention notes for workspaces
+  that no longer exist, debugging narratives. Keep the file near 150 lines.
+- **Standing rules:** record every user process rule with its date, verbatim where you
+  can: delivery grants, ready-when-green, filing rule, self-review rule, agent reuse,
+  reporting style, things never to touch, standing answers to routine permission
+  prompts (for example, "external search services are denied; fetching public project
+  sites is allowed"), and the cleanup permission (section 10). Apply a recorded
+  policy; ask about anything it does not cover. Rules given mid-session are the most
+  valuable content for a successor.
+- **Controls:** coordinator agent ID (`$PASEO_AGENT_ID` of the owner), the wait loop
+  command with its absolute path, interval and cap, the heartbeat ID and cron, agent
+  cap, coordinator and delegated models, permission setup per workspace.
+- **Pending decisions and held items:** for each open question, record your
+  recommendation, the options, and the trigger that would make it urgent, so the user
+  can ask "what did you think?" and get the same answer after a compaction. Held
+  security findings follow invariant 10.
+- **Context:** tell the user when your context window is about 70% full and prepare the
   handoff then (`references/handoff-and-successor.md`), not at the last moment.
-- **Pending Decisions and Held Items:** add this section to the template. For each
-  open question, record your recommendation, the options, and the trigger that
-  would make it urgent, so the user can ask "what did you think?" and get the
-  same answer after a compaction. Held security findings are listed by title only,
-  with a pointer to a private note outside the repository; the note's contents
-  and any attack detail stay out of the handoff and every public place.
-- **Prune stale detail** once superseded: old head SHAs, retention notes for
-  workspaces that no longer exist, and debugging narratives.
+- Update the map after every meaningful event, before the one-line chat report. Re-read
+  the PR before writing its state, and name the head the row is true for.
 
-Update it after every meaningful event before sending the user-facing report.
 Do not include secrets, sensitive internal topology, or credentials.
 
-### 10. Retire Workspaces Safely
+### 10. Retire Workspaces Safely, and Sweep on Merge
 
 Archive a workspace only when all conditions are true:
 
@@ -716,16 +767,48 @@ Archive a workspace only when all conditions are true:
 - No agent is running in it, and no dependent work or PR awaiting feedback is
   retained there.
 - Archival is authorized: the coordinator confirms it, or the user has granted
-  standing permission. Record any standing permission in the handoff.
+  standing permission. Record any standing permission in the status map.
 - PR checks are green or the workspace is definitively obsolete.
 
 Dirty files, untracked files, staged changes, unpushed commits, unavailable
 owners, or named retention are hard stops.
 
-When a PR merges, retire what it owned in one pass: archive its idle agent and
-workspace, drop it from the watch list, and delete the local branch only if it
-matches the remote branch exactly. Do not touch agents or workspaces you did not
-create.
+**Merge sweep.** The status map holds this invariant: *a row exists exactly while its
+resources exist.* Run the sweep whenever the detector reports a PR merged or closed
+(`PRUNED`), in that same turn, so the user never has to ask for cleanup. One pass per
+merged PR; never use `git branch -D` or `git worktree remove --force`, since a refusal
+is the signal to stop:
+
+1. Archive the idle agents and Paseo workspaces that PR owned, including its review and
+   fix agents.
+2. Remove its git worktrees (`git worktree remove`, then `git worktree prune`).
+3. Delete its local branch only if the branch tip equals the PR's final head, and only
+   after step 2, when `git worktree list` no longer shows the branch. After a squash
+   merge the branch is not merged into anything, so `git branch -d` refuses and `-D`
+   would force it; use a compare-and-delete that refuses on any other tip:
+   `sha=$(gh pr view <n> --json headRefOid -q .headRefOid); git update-ref -d
+   refs/heads/<branch> "$sha"`. Do the same for each *merged* PR that was stacked under
+   it; never touch the branch of a PR that is still open, because it will be retargeted
+   (`references/stacking.md`). If the tip differs, leave the branch and mark the row
+   `⚠ cleanup blocked`.
+4. Delete the remote branch only if the repository does not delete it on merge and
+   `gh pr list --base <branch>` shows no open PR based on it (deleting a base closes
+   those PRs).
+5. Delete your own scratch for it: files you created for that PR and named for it (a
+   draft body, a log, a backup, `tmp/cmd/<name>.sh`) that no row references. Never delete
+   the detector's state and watch files, `.wait.*`, the copied scripts, the status map,
+   or `tmp/archive/`.
+6. Delete its row and its footnotes from the status map, and surface what the merge
+   unblocked.
+
+If a hard stop applies, do not skip silently: leave the row and add
+`⚠ cleanup blocked: <reason>` to it, so the leftover is visible. A **closed but
+unmerged** PR gets the same checks, but ask the user before deleting any branch or
+worktree that holds commits that exist nowhere else. Do not touch agents, workspaces, or
+branches you did not create.
+
+Ask once for standing permission to sweep, and record it in Standing rules with its
+date. After that, the sweep needs no further word from the user.
 
 ### 11. Close the Loop
 
@@ -765,7 +848,7 @@ apply as written. Neither delays a direct answer to the user.
 
 **Compact state checkpoint.** Before you delegate, or relay a significant
 follow-up to an agent or the user, write or refresh this block as the first lines of
-`Current Coordination State` in the handoff:
+the `Checkpoint` section of the status map:
 
 ```text
 Checkpoint (UTC time, evidence: verified | hypothesis | unverified)
@@ -800,11 +883,9 @@ does not read the checkpoint.
 
 Keep chat short and put the state in a file the user can leave open.
 
-- **Maintain a status doc** (recommended): one Markdown file, updated in place on
-  every change, with sections such as Needs you, In progress, Waiting on
-  reviewers, Backlog, Leaving alone, Merged this session, and Standing rules. Move
-  rows between sections as state changes and delete a row when it stops being
-  true. Template and rules: `references/status-doc.md`.
+- **Keep the status map current.** One Markdown file, updated in place on every change
+  (section 9). Move rows between groups as state changes and delete a row when its
+  resources are gone. Template and rules: `references/status-map.md`.
 - **One line per event** with a full link, plus any decision you need from the
   user. Add only what the PR and its commits do not already say. Never recap a
   push, comment, or review that is already posted, and never repost a table.
@@ -910,7 +991,8 @@ Before declaring coordination complete, verify:
 - Current release pins are immutable and verified.
 - Live results are observed, not simulated.
 - Required workspaces are retained; safe obsolete workspaces are archived.
-- The handoff reflects the final state and its log is cleared.
+- The status map reflects the final state, holds no history, and has no row whose
+  resources are gone (the merge sweep is complete).
 - Exactly one coordinator is recorded, and `first-mate-wait.sh status` was run
   this turn before any statement about the loop.
 - The wait loop and its heartbeat are stopped, and the state file cleared, when
@@ -942,6 +1024,7 @@ Before declaring coordination complete, verify:
 | Wait script reports an API error | One transient error is noise (the previous value is kept); repeated errors are a blocker. |
 | The loop finished and nobody noticed | Check `last-run=` in `status` and the heartbeat. Restart in the same turn, run the check once with `--show`, and report the gap with timestamps. The Loop Rule and the heartbeat exist to prevent this. |
 | `status` warns that the last run is stale | The loop is stuck or the detector is failing. Run `first-mate-check.py --show` to see the error, then `stop` and start again. |
+| `status` shows `last-kill=` | A detector run hung and was killed; the loop retries by itself. Repeated kills mean a network or `gh` problem: run `first-mate-check.py --show` and read the error. |
 | A report arrives twice | Expected after a kill between report and commit: the two-phase save prefers a duplicate to a miss. Compare the heads; nothing was lost. |
 | A stray `tmp/tmp` appears, or `add pr` says "unknown repo alias" | Different `FIRST_MATE_DIR` or working directory from the one that holds the watch file. Use an absolute `FIRST_MATE_DIR`; the scripts now resolve it, but older copies do not. |
 | After upgrading the scripts, every PR reports a change once | The saved state holds the old merge-state wording. Run `first-mate-check.py --reset` and take the baseline. |
@@ -956,7 +1039,7 @@ Before declaring coordination complete, verify:
 ## References
 
 - `references/delegation-prompt.md`: rules and template for every delegation prompt.
-- `references/status-doc.md`: the maintained status doc and chat reporting rules.
+- `references/status-map.md`: the status map (live view and handoff in one file) and chat reporting rules.
 - `references/handoff-and-successor.md`: handing the effort to a new coordinator.
 - `references/host-commands.md`: credential limits, host commands, recipe pitfalls,
   evidence, and verification tiers.
