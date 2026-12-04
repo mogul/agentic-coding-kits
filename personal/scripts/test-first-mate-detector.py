@@ -84,12 +84,18 @@ else:
 
 FAKE_PASEO = """#!/bin/sh
 echo "paseo called: $*" >> "$FAKE_GH_DIR/calls.log"
+if [ "$1" = "ls" ] && [ -f "$FAKE_GH_DIR/agents.json" ]; then
+  cat "$FAKE_GH_DIR/agents.json"
+  exit 0
+fi
 echo "fake paseo: not available" >&2
 exit 1
 """
 
 
-def pr(head="aaaaaaaa11111111", state="OPEN", merge="CLEAN", reviews=(), comments=(), draft=False, decision=None):
+def pr(
+    head="aaaaaaaa11111111", state="OPEN", merge="CLEAN", reviews=(), comments=(), draft=False, decision=None, checks=()
+):
     return {
         "headRefOid": head,
         "isDraft": draft,
@@ -106,7 +112,7 @@ def pr(head="aaaaaaaa11111111", state="OPEN", merge="CLEAN", reviews=(), comment
             for i, (who, st, oid) in enumerate(reviews)
         ],
         "comments": [{"author": None if who is None else {"login": who}} for who in comments],
-        "statusCheckRollup": [],
+        "statusCheckRollup": [dict(c) for c in checks],
     }
 
 
@@ -559,6 +565,204 @@ class WaitLoopTests(DetectorCase):
         )
         self.assertEqual(out.stdout.split()[0], "none", out.stdout + out.stderr)
         self.assertFalse((tmp / "tmp").exists(), "stray tmp/tmp was created")
+
+
+def check(name, status="COMPLETED", conclusion="SUCCESS"):
+    return {"name": name, "status": status, "conclusion": conclusion}
+
+
+def agent(short, status, name="work"):
+    return {"shortId": short, "status": status, "name": name}
+
+
+class NoiseFilterTests(DetectorCase):
+    def test_check_counts_moving_while_pending_do_not_wake(self):
+        pending = check("b", status="IN_PROGRESS", conclusion=None)
+        self.e.setup_pr(checks=[check("a"), pending, check("c", status="QUEUED", conclusion=None)])
+        self.e.baseline()
+        self.e.set_pr(1, checks=[check("a"), check("b"), check("c", status="QUEUED", conclusion=None)])
+        self.assertEqual(self.e.det("--peek").stdout, "")
+        self.assertIn("ok=2 fail=0 pending=1", self.e.state_json()["pr r#1"], "the quiet change is still saved")
+
+    def test_checks_settling_wakes(self):
+        self.e.setup_pr(checks=[check("a"), check("b", status="IN_PROGRESS", conclusion=None)])
+        self.e.baseline()
+        self.e.set_pr(1, checks=[check("a"), check("b")])
+        self.assertIn("CHANGED pr r#1", self.e.det("--peek").stdout)
+
+    def test_a_failing_check_wakes_even_while_others_are_pending(self):
+        pending = check("c", status="IN_PROGRESS", conclusion=None)
+        self.e.setup_pr(checks=[check("a"), pending])
+        self.e.baseline()
+        self.e.set_pr(1, checks=[check("a", conclusion="FAILURE"), pending])
+        out = self.e.det("--peek").stdout
+        self.assertIn("CHANGED pr r#1", out)
+        self.assertIn("failing=['a']", out)
+
+    def test_checks_starting_again_after_settling_wakes(self):
+        self.e.setup_pr(checks=[check("a")])
+        self.e.baseline()
+        self.e.set_pr(1, checks=[check("a"), check("b", status="QUEUED", conclusion=None)])
+        self.assertIn("CHANGED pr r#1", self.e.det("--peek").stdout)
+
+    def test_a_quiet_change_does_not_hide_a_later_real_one(self):
+        pending = check("b", status="IN_PROGRESS", conclusion=None)
+        self.e.setup_pr(checks=[check("a"), pending])
+        self.e.baseline()
+        self.e.set_pr(1, checks=[check("a"), check("b", status="QUEUED", conclusion=None)])
+        self.assertEqual(self.e.det("--peek").stdout, "")
+        self.e.set_pr(1, head="bbbbbbbb22222222", checks=[check("a"), pending])
+        self.assertIn("head=bbbbbbbb", self.e.det("--peek").stdout)
+
+    def test_an_agent_that_is_prompted_does_not_wake(self):
+        self.e.det("agents", "on")
+        self.e.put("agents.json", [agent("a1", "idle"), agent("a2", "idle")])
+        self.e.baseline()
+        self.e.put("agents.json", [agent("a1", "running"), agent("a2", "idle")])
+        self.assertEqual(self.e.det("--peek").stdout, "")
+
+    def test_an_agent_finishing_wakes(self):
+        self.e.det("agents", "on")
+        self.e.put("agents.json", [agent("a1", "running"), agent("a2", "idle")])
+        self.e.baseline()
+        self.e.put("agents.json", [agent("a1", "idle"), agent("a2", "idle")])
+        self.assertIn("CHANGED agents", self.e.det("--peek").stdout)
+
+    def test_an_agent_closing_or_erroring_wakes(self):
+        self.e.det("agents", "on")
+        self.e.put("agents.json", [agent("a1", "running"), agent("a2", "idle")])
+        self.e.baseline()
+        self.e.put("agents.json", [agent("a1", "running"), agent("a2", "closed")])
+        self.assertIn("CHANGED agents", self.e.det("--peek").stdout)
+        self.e.det("--commit")
+        self.e.put("agents.json", [agent("a1", "error"), agent("a2", "closed")])
+        self.assertIn("CHANGED agents", self.e.det("--peek").stdout)
+
+    def test_an_agent_disappearing_wakes(self):
+        self.e.det("agents", "on")
+        self.e.put("agents.json", [agent("a1", "running"), agent("a2", "idle")])
+        self.e.baseline()
+        self.e.put("agents.json", [agent("a1", "running")])
+        self.assertIn("CHANGED agents", self.e.det("--peek").stdout)
+
+    def test_a_renamed_agent_wakes(self):
+        self.e.det("agents", "on")
+        self.e.put("agents.json", [agent("a1", "running", "one")])
+        self.e.baseline()
+        self.e.put("agents.json", [agent("a1", "running", "two")])
+        self.assertIn("CHANGED agents", self.e.det("--peek").stdout)
+
+    def test_a_new_agent_wakes(self):
+        self.e.det("agents", "on")
+        self.e.put("agents.json", [agent("a1", "running")])
+        self.e.baseline()
+        self.e.put("agents.json", [agent("a1", "running"), agent("a2", "running")])
+        self.assertIn("CHANGED agents", self.e.det("--peek").stdout)
+
+
+class ErrorNoiseTests(DetectorCase):
+    def test_one_failed_run_is_silent_and_keeps_the_value(self):
+        self.e.setup_pr()
+        self.e.baseline()
+        saved = self.e.state_json()["pr r#1"]
+        (self.e.fake / "pr-1.json").unlink()
+        out = self.e.det("--peek")
+        self.assertEqual(out.stdout, "")
+        self.assertEqual(self.e.state_json()["pr r#1"], saved)
+
+    def test_the_third_consecutive_failure_reports_once(self):
+        self.e.setup_pr()
+        self.e.baseline()
+        (self.e.fake / "pr-1.json").unlink()
+        self.assertEqual(self.e.det("--peek").stdout, "")
+        self.assertEqual(self.e.det("--peek").stdout, "")
+        third = self.e.det("--peek").stdout
+        self.assertIn("ERROR pr r#1", third)
+        self.e.det("--commit")
+        self.assertEqual(self.e.det("--peek").stdout, "", "reported once, not every run")
+
+    def test_a_success_resets_the_count(self):
+        self.e.setup_pr()
+        self.e.baseline()
+        saved = (self.e.fake / "pr-1.json").read_text()
+        (self.e.fake / "pr-1.json").unlink()
+        self.e.det("--peek")
+        self.e.det("--peek")
+        (self.e.fake / "pr-1.json").write_text(saved)
+        self.assertEqual(self.e.det("--peek").stdout, "")
+        (self.e.fake / "pr-1.json").unlink()
+        self.assertEqual(self.e.det("--peek").stdout, "")
+        self.assertEqual(self.e.det("--peek").stdout, "")
+        self.assertIn("ERROR pr r#1", self.e.det("--peek").stdout)
+
+    def test_a_report_that_was_never_committed_is_repeated(self):
+        self.e.setup_pr()
+        self.e.baseline()
+        (self.e.fake / "pr-1.json").unlink()
+        self.e.det("--peek")
+        self.e.det("--peek")
+        first = self.e.det("--peek").stdout
+        self.assertIn("ERROR pr r#1", first)
+        again = self.e.det("--peek").stdout
+        self.assertIn("ERROR pr r#1", again, "a loop killed before commit must not lose the one-time report")
+        self.e.det("--commit")
+        self.assertEqual(self.e.det("--peek").stdout, "")
+
+    def test_a_bad_error_runs_value_falls_back_to_three(self):
+        self.e.setup_pr()
+        self.e.baseline()
+        (self.e.fake / "pr-1.json").unlink()
+        out = [self.e.det("--peek", FIRST_MATE_ERROR_RUNS="oops") for _ in range(3)]
+        self.assertTrue(all(o.returncode == 0 for o in out), [o.stderr for o in out])
+        self.assertIn("ERROR pr r#1", out[2].stdout)
+
+    def test_a_removed_item_leaves_no_error_count_behind(self):
+        self.e.setup_pr()
+        self.e.baseline()
+        (self.e.fake / "pr-1.json").unlink()
+        self.e.det("--peek")
+        self.e.det("remove", "pr", "r#1")
+        self.e.det("--peek")
+        counts = json.loads((self.e.state / ".first-mate-errors.json").read_text())["counts"]
+        self.assertEqual(counts, {})
+
+    def test_a_commit_after_the_item_recovered_does_not_mark_it_reported(self):
+        self.e.setup_pr()
+        self.e.baseline()
+        saved = (self.e.fake / "pr-1.json").read_text()
+        (self.e.fake / "pr-1.json").unlink()
+        self.e.det("--peek")
+        self.e.det("--peek")
+        self.assertIn("ERROR pr r#1", self.e.det("--peek", FIRST_MATE_TXN="t").stdout)
+        (self.e.fake / "pr-1.json").write_text(saved)
+        self.e.det("--peek", FIRST_MATE_TXN="other")
+        self.e.det("--commit", FIRST_MATE_TXN="t")
+        (self.e.fake / "pr-1.json").unlink()
+        self.e.det("--peek")
+        self.e.det("--peek")
+        self.assertIn("ERROR pr r#1", self.e.det("--peek").stdout, "a new failure streak must report again")
+
+    def test_show_always_prints_errors(self):
+        self.e.setup_pr()
+        self.e.baseline()
+        (self.e.fake / "pr-1.json").unlink()
+        self.assertIn("ERROR pr r#1", self.e.det("--show").stdout)
+
+    def test_a_loop_does_not_return_on_a_single_failed_run(self):
+        self.e.setup_pr()
+        self.e.baseline()
+        (self.e.fake / "pr-1.json").unlink()
+        out = self.e.sh("1", "0")
+        self.assertEqual(out.returncode, 3, out.stdout + out.stderr)
+
+
+class DetectorTimeoutTests(DetectorCase):
+    def test_a_hung_detector_is_killed_and_logged(self):
+        self.e.setup_pr()
+        self.e.baseline()
+        out = self.e.sh("1", "0", FAKE_GH_DELAY="30", FIRST_MATE_DETECTOR_SECS="2")
+        self.assertEqual(out.returncode, 3, out.stdout + out.stderr)
+        self.assertIn("detector killed after 2s", (self.e.state / ".wait.log").read_text())
 
 
 if __name__ == "__main__":

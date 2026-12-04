@@ -26,6 +26,15 @@ reviewer's latest approval or change request was made on an older head.
 mergeStateStatus is collapsed to conflict, behind, or ok, and a transient UNKNOWN
 is re-queried (and then keeps the previous value), so recomputation does not wake you.
 
+Noise that never wakes you (it is still saved, so the next real change compares against it):
+  - check counts that move while checks are still pending; a PR reports when a check
+    fails, or when its checks all settle (no pending) or start again after settling
+  - a delegated agent going from idle to running (it was prompted); an agent finishing
+    (running to idle), closing, erroring, appearing, or disappearing still reports
+  - a query that fails: the previous value is kept, and an ERROR line appears once the same
+    item has failed FIRST_MATE_ERROR_RUNS runs in a row (default 3), then not again until it
+    succeeds. --show always prints every error.
+
 Saving. A report must not be consumed before it is delivered. Loops that can be
 killed use the two-phase form:
   --peek    print what changed and stage a pending save bound to the exact saved
@@ -105,12 +114,17 @@ os.makedirs(HERE, exist_ok=True)
 STATE = os.path.join(HERE, ".first-mate-state.json")
 PENDING = os.path.join(HERE, ".first-mate-pending.json")
 LASTRUN = os.path.join(HERE, ".first-mate-lastrun")
+ERRORS = os.path.join(HERE, ".first-mate-errors.json")
 LOCKFILE = os.path.join(HERE, ".state.lock")
 REPORT_LOCKFILE = os.path.join(HERE, ".report.lock")
 WATCH = os.path.join(HERE, "first-mate-watch.json")
 TIMEOUT = 45
 UNKNOWN_RETRIES = 3
 UNKNOWN_SLEEP = float(os.environ.get("FIRST_MATE_UNKNOWN_SLEEP", "3"))
+try:
+    ERROR_RUNS = max(1, int(os.environ.get("FIRST_MATE_ERROR_RUNS", "3")))
+except ValueError:
+    ERROR_RUNS = 3
 LOGIN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]*(?:\[bot\])?$")
 GATING = ("APPROVED", "CHANGES_REQUESTED", "DISMISSED")
 
@@ -557,6 +571,68 @@ def manage(w, argv):
         raise SystemExit(__doc__)
 
 
+CHECK_COUNTS = re.compile(r"checks ok=\d+ fail=(\d+) pending=(\d+)")
+
+
+def agent_items(snap):
+    """{short id: (status, rest)} from an agents snapshot ("id:status:name; ...")."""
+    items = {}
+    for part in (snap or "").split("; "):
+        pieces = part.split(":", 2)
+        if len(pieces) == 3:
+            items[pieces[0]] = (pieces[1], pieces[2])
+    return items
+
+
+def agents_wake(old, new):
+    """True unless every difference is an agent that went idle -> running (it was prompted).
+    A finish (running -> idle), a close, an error, and an appearing or vanishing agent all wake."""
+    before, after = agent_items(old), agent_items(new)
+    if before.keys() != after.keys():
+        return True
+    for k, (status, rest) in after.items():
+        old_status, old_rest = before[k]
+        if rest != old_rest:
+            return True
+        if status != old_status and not (old_status == "idle" and status == "running"):
+            return True
+    return False
+
+
+def comparable(key, snap):
+    """The part of a snapshot that can wake you; the rest is saved but never reported."""
+    if key.startswith("pr "):
+        return CHECK_COUNTS.sub(lambda m: f"checks fail={m.group(1)} settled={m.group(2) == '0'}", snap)
+    return snap
+
+
+def load_error_file():
+    try:
+        with open(ERRORS) as fh:
+            data = json.load(fh)
+        counts = {k: int(v) for k, v in data.get("counts", {}).items()}
+        return counts, set(data.get("reported", []))
+    except (OSError, ValueError, AttributeError, TypeError):
+        return {}, set()
+
+
+def save_error_file(counts, reported):
+    write_atomic(ERRORS, json.dumps({"counts": counts, "reported": sorted(reported)}, sort_keys=True))
+
+
+def count_errors(errors, seen):
+    """Count consecutive failed runs per item and return the errors that are due: failed
+    ERROR_RUNS times in a row and not yet reported. An item is marked reported only when its
+    report is committed (apply_save), so a report that was lost is repeated, never dropped.
+    `seen` is every item this run queried. Caller holds the state lock."""
+    counts, reported = load_error_file()
+    counts = {k: v for k, v in counts.items() if k in seen and k in errors}
+    counts = {k: counts.get(k, 0) + 1 for k in errors}
+    reported = {k for k in reported if k in errors}
+    save_error_file(counts, reported)
+    return {k: e for k, e in errors.items() if counts[k] >= ERROR_RUNS and k not in reported}
+
+
 def report_lines(old, new, errors, pruned, baseline):
     lines = []
     if baseline:
@@ -565,10 +641,10 @@ def report_lines(old, new, errors, pruned, baseline):
         for k in sorted(new):
             if k not in old:
                 lines.append(f"NEW {k}: {new[k]}")
-            elif old[k] != new[k]:
+            elif (agents_wake(old[k], new[k]) if k == "agents" else comparable(k, old[k]) != comparable(k, new[k])):
                 lines.append(f"CHANGED {k}\n    was: {old[k]}\n    now: {new[k]}")
     for k in sorted(errors):
-        lines.append(f"ERROR {k}: {errors[k]} (kept previous value)")
+        lines.append(f"ERROR {k}: {errors[k]} (kept previous value; failed {ERROR_RUNS} runs in a row)")
     for kind, item, label in pruned:
         lines.append(f"PRUNED {kind} {item} ({label}): no longer watched after this report")
     return lines
@@ -596,8 +672,10 @@ def run_detect(arg):
         return
     if new or not errors:  # a pass where every query failed did not complete
         write_atomic(LASTRUN, f"{int(time.time())}\n")
+    with state_lock():
+        due = count_errors(errors, set(new) | set(errors))
     found = prunable(w, new) if w.get("autoprune") else []
-    lines = report_lines(old, new, errors, found, baseline)
+    lines = report_lines(old, new, due, found, baseline)
     if lines:
         print("\n".join(lines), flush=True)
     pending = {
@@ -605,13 +683,16 @@ def run_detect(arg):
         "txn": os.environ.get("FIRST_MATE_TXN", ""),
         "new": new,
         "prune": [[k, i] for k, i, _ in found],
+        "errors": sorted(due),
     }
     with state_lock():
         if arg == "--peek":
             if lines:
                 write_atomic(PENDING, json.dumps(pending, sort_keys=True))
             else:
+                # Nothing to report, so nothing can be lost: save the quiet changes now.
                 remove_quietly(PENDING)
+                apply_save(pending)
         else:
             apply_save(pending)
 
@@ -623,6 +704,10 @@ def apply_save(pending):
     apply_prune(w, st, [(k, i, "") for k, i in pending.get("prune", [])])
     save_state(st)
     save_watch(w)
+    if pending.get("errors"):
+        counts, reported = load_error_file()
+        still_failing = {k for k in pending["errors"] if k in counts}
+        save_error_file(counts, reported | still_failing)
 
 
 def commit_pending():
@@ -656,6 +741,7 @@ def main():
         with state_lock():
             remove_quietly(STATE)
             remove_quietly(PENDING)
+            remove_quietly(ERRORS)
         print("state reset")
     elif arg in ("", "--peek", "--show"):
         detect(arg)

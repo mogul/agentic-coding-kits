@@ -32,6 +32,9 @@
 # not exist and this script sits in a directory with that path tail (the skill copies the
 # scripts into tmp/), that directory is used, so running from inside tmp/ never makes tmp/tmp.
 # FIRST_MATE_PYTHON picks the interpreter (default python3).
+# A detector run that takes longer than FIRST_MATE_DETECTOR_SECS (default 240) is killed and
+# retried at the next interval, so a hung network call cannot leave the loop alive but silent.
+# The kill is logged to FIRST_MATE_DIR/.wait.log and shown by `status`.
 #
 # Ownership is the PASEO_AGENT_ID of the caller (override with FIRST_MATE_OWNER). The
 # lock is an flock(2) on FIRST_MATE_DIR/.wait.lock, so it frees itself when the loop
@@ -61,6 +64,9 @@ LOCK=$DIR/.wait.lock
 INFO=$DIR/.wait.owner
 LASTRUN=$DIR/.first-mate-lastrun
 SECS_PER_MIN=${FIRST_MATE_MINUTE_SECS:-60}
+DETECTOR_SECS=${FIRST_MATE_DETECTOR_SECS:-240}
+case $DETECTOR_SECS in ''|*[!0-9]*) DETECTOR_SECS=240 ;; esac
+WAITLOG=$DIR/.wait.log
 ME=${FIRST_MATE_OWNER:-${PASEO_AGENT_ID:-local}}
 export FIRST_MATE_OWNER=$ME
 
@@ -114,7 +120,7 @@ human_age() {
 # The first word of the first line is none | mine | other; callers parse that. The last
 # detector run follows, with a WARNING line when it is older than twice the interval.
 describe() {
-  local owner kind age interval line since
+  local owner kind age interval line since killed
   age=$(lastrun_age)
   if ! is_running; then
     echo "none"
@@ -131,6 +137,8 @@ describe() {
   if [ "$owner" = "$ME" ]; then kind=mine; else kind=other; fi
   line="$kind owner=${owner:-unknown} pid=$(info_get pid) started=$(info_get started)"
   line="$line interval=${interval}m max=$(info_get max)m"
+  killed=$(tail -n 1 "$WAITLOG" 2>/dev/null)
+  [ -n "$killed" ] && line="$line last-kill=\"$killed\""
   if [ -z "$age" ]; then
     echo "$line last-run=never"
   else
@@ -169,6 +177,28 @@ cmd_stop() {
   done
   echo "the loop did not stop; investigate pid $pid" >&2
   return 2
+}
+
+# Wait for the detector (pid $1), killing it after DETECTOR_SECS. Sets RC. A SIGTERM to the
+# loop is still handled at once, because each poll is a short sleep in this shell.
+wait_detector() {
+  local pid=$1 waited=0
+  while kill -0 "$pid" 2>/dev/null; do
+    if [ "$waited" -ge "$DETECTOR_SECS" ]; then
+      kill "$pid" 2>/dev/null
+      sleep 1
+      kill -9 "$pid" 2>/dev/null
+      wait "$pid" 2>/dev/null
+      printf '%s detector killed after %ss; retrying at the next interval\n' \
+        "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$DETECTOR_SECS" >> "$WAITLOG"
+      RC=124
+      return 0
+    fi
+    sleep 1
+    waited=$(( waited + 1 ))
+  done
+  wait "$pid"
+  RC=$?
 }
 
 SLEEP_PID=
@@ -221,11 +251,15 @@ cmd_start() {
     txn="$$.$(date +%s).$RANDOM"
     FIRST_MATE_TXN=$txn "$PYTHON" "$HERE/first-mate-check.py" --peek >"$OUTF" 2>&1 9>&- &
     DET_PID=$!
-    wait "$DET_PID"
-    rc=$?
+    wait_detector "$DET_PID"
+    rc=$RC
     DET_PID=
     out=$(cat -- "$OUTF")
-    if [ "$rc" -ne 0 ] && [ -z "$out" ]; then out="first-mate-check.py exited with status $rc and printed nothing"; fi
+    if [ "$rc" -eq 124 ] && [ -z "$out" ]; then
+      out=
+    elif [ "$rc" -ne 0 ] && [ -z "$out" ]; then
+      out="first-mate-check.py exited with status $rc and printed nothing"
+    fi
     if [ -n "$out" ]; then
       printf '%s\n' "$out"
       if ! FIRST_MATE_TXN=$txn "$PYTHON" "$HERE/first-mate-check.py" --commit 9>&- >/dev/null 2>&1; then
