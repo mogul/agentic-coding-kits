@@ -5,7 +5,8 @@ early), or when the user asks for a new coordinator in the same workspace.
 
 ## Write the handoff first
 
-Follow the template in SKILL.md section 9, and put these in it:
+The handoff is the status map (`references/status-map.md`, SKILL.md section 9). Bring it
+current, delete anything superseded, and make sure it holds these:
 
 - The user's standing rules, verbatim and dated. Rules the user gave mid-session
   were the most valuable content for a successor. Examples: how to report,
@@ -14,7 +15,7 @@ Follow the template in SKILL.md section 9, and put these in it:
   `FIRST_MATE_DIR`), the heartbeat ID, and a sentence saying these are bound to
   the old ID and must be re-established.
 - In-flight commitments, held items, and work that is on hold with its
-  trigger. Archive the old log under `tmp/archive/` and clear it.
+  trigger. Keep no history: git and the PRs hold it.
 - A standing-policy line for permission prompts, for example: "external
   search-service prompts are denied; fetching public project sites is allowed."
 
@@ -49,3 +50,11 @@ is fine for the successor itself.
 2. Re-read GitHub state for everything in the handoff; do not trust its claims.
 3. Create the heartbeat. Confirm running agents with `paseo_get_agent_status`.
 4. Record your agent ID in Controls.
+
+## Adopting an older handoff
+
+An effort that began before the status map has `tmp/FIRST-MATE-HANDOFF.md` and often
+`tmp/PR-STATUS.md`. Build `tmp/STATUS-MAP.md` from them once: one row per open PR with
+its head re-read from GitHub, the standing rules and controls carried over verbatim, and
+every completed-work, log, and superseded entry dropped. Save the old files under
+`tmp/archive/`, then stop updating them.

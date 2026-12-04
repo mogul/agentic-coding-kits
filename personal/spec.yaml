@@ -76,10 +76,10 @@ files:
     mode: "0644"
     source: files/home/.agents/skills/paseo-first-mate/references/stacking.md
     description: Stacking reviewed PRs with gh-stack
-  - path: /home/agent/.agents/skills/paseo-first-mate/references/status-doc.md
+  - path: /home/agent/.agents/skills/paseo-first-mate/references/status-map.md
     mode: "0644"
-    source: files/home/.agents/skills/paseo-first-mate/references/status-doc.md
-    description: The maintained status doc and reporting rules
+    source: files/home/.agents/skills/paseo-first-mate/references/status-map.md
+    description: The status map (handoff and live view in one file) and reporting rules
   - path: /home/agent/.agents/skills/paseo-first-mate/assets/first-mate-check.py
     mode: "0755"
     source: files/home/.agents/skills/paseo-first-mate/assets/first-mate-check.py
