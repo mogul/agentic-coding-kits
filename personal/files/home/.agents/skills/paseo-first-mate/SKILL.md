@@ -1,7 +1,7 @@
 ---
 name: paseo-first-mate
 id: paseo-first-mate
-version: "1.6.0"
+version: "1.7.0"
 title: "Paseo First Mate"
 description: "Coordinate a multi-issue engineering effort through isolated Paseo workspaces, structured GitHub metadata, dependency-aware delivery, change-detecting follow-up, and a durable handoff."
 type: skill
@@ -71,6 +71,8 @@ portability:
   chatgpt: false
   generic_llm: false
 changelog:
+  - version: "1.7.0"
+    changes: "One status map (`tmp/STATUS-MAP.md`, `references/status-map.md`) replaces the separate handoff and status doc: a file-tree Path to main with one self-contained row per PR, `→you [key]` markers with footnoted commands, goal and remaining work only, no log. Merge sweep: a merged or closed PR's agents, workspaces, worktrees, branches, scratch, and then its row are retired in the same turn, under a recorded standing permission. Prerequisites now check and fix `gh`, the pinned `gh stack` extension, and its skill. Security findings are held privately only once the code has landed. Progress-only finish notices are not final reports; approval-dismissing pushes are named before they happen; stacks merge bottom-up with `gh stack merge`; cancelled duplicate runs are checked before being read as failures. Detector: pending-check counts, agent idle/running flips, and single failed queries no longer wake the loop, and a hung detector run is killed after 240 seconds. The kit installs `gh stack` and its skill at startup (ADR 0006)."
   - version: "1.6.0"
     changes: "Add a compact state checkpoint (active owner, next blocking decision, CI and dependency state, next action) required before delegating or relaying a significant follow-up, and a repeated-action stop rule: pause, read the checkpoint, and say why the next action differs before repeating a discretionary status check or delegation. Observed coordination sessions grew costly through repeated handoffs, status narration, and repeated actions. No authority or safety rule changes."
   - version: "1.5.0"

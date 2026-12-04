@@ -5,17 +5,19 @@ that holds the author's personal layer: the skills a coding agent should have in
 every sandbox, applied last on top of the global kits.
 
 It is an opt-in `--kit` mixin. It installs no agent, writes no provider
-configuration, and publishes no ports. It runs one background startup command that
-installs Paseo plugins (see [Paseo plugins](#paseo-plugins)), and allow-lists one
-network hosts, `github.com` and `registry.npmjs.org`, for that command.
+configuration, and publishes no ports. It runs two background startup commands: one
+installs Paseo plugins (see [Paseo plugins](#paseo-plugins)), the other installs the
+`gh stack` extension and its skill (see [gh stack](#gh-stack)). It allow-lists four
+network hosts, `github.com`, `api.github.com`, `release-assets.githubusercontent.com`
+and `registry.npmjs.org`, for those commands.
 
 ## What it ships
 
 ```text
 ~/.agents/skills/
-  paseo-first-mate/            the author's own skill (version 1.6.0), its references, and two helper scripts
+  paseo-first-mate/            the author's own skill (version 1.7.0), its references, and two helper scripts
     SKILL.md
-    references/*.md              longer procedures the skill links to (delegation, status doc,
+    references/*.md              longer procedures the skill links to (delegation, status map,
                                  handoff, host commands, stacking, cross-PR checks)
     assets/first-mate-check.py   change detector (prints nothing when nothing changed)
     assets/first-mate-wait.sh    background wait loop around the detector; one loop per
@@ -33,8 +35,19 @@ network hosts, `github.com` and `registry.npmjs.org`, for that command.
 so no per-agent linking is needed.
 
 The skills are written at their final path by the kit's `files[]` records, so they
-need no command. The one startup command is the plugin installer below; it is
-detached and always exits 0, so nothing it does can fail a sandbox create.
+need no command. The two startup commands are the installers below; each is
+detached and always exits 0, so nothing they do can fail a sandbox create.
+
+## gh stack
+
+At startup a background script, `~/gh-stack-install.sh`, installs the `gh stack`
+extension and the `gh-stack` agent skill that the first-mate skill uses to stack and
+merge dependent PRs. Both are pinned: the extension to tag `v0.3.0`, with its binary's
+sha256 checked against a recorded digest (the binary is removed on a mismatch), and the
+skill to the commit that tag points at. It needs `gh` 2.90.0 or later and does not
+upgrade it; the first-mate skill's Prerequisites section says how. It is idempotent,
+retries, always exits 0, and logs to `~/.local/state/paseo/gh-stack.log`. Reasoning and
+limits: [`docs/decisions/0006`](docs/decisions/0006-install-gh-stack-at-startup.md).
 
 ## Paseo plugins
 
@@ -289,7 +302,8 @@ drops files and starts one plugin installer that needs the separate paseo kit, s
   run commands and push code. Everything is plain text you can read in this
   directory; review the diff before pinning a new SHA, especially after
   re-vendoring.
-- **`github.com` and `registry.npmjs.org` are open to every agent in the sandbox.**
+- **`github.com`, `api.github.com`, `release-assets.githubusercontent.com` and
+  `registry.npmjs.org` are open to every agent in the sandbox.**
   `caps.network` is sandbox-wide, not scoped to the installer, so any agent or plugin
   there can also reach them (clones, gists, pushes, package fetches). The paseo kit
   already allows the npm registry.
