@@ -132,6 +132,34 @@ Single-change and read-only work are covered by `avoid_when` above.
 
 - Paseo projects registered for every repository in scope.
 - Authenticated GitHub CLI with the minimum required permissions.
+- **Stacking tooling, checked before any stack work.** Run this in order and fix what
+  fails; do not stop to ask the user each time. Ask once for standing permission to
+  install and upgrade these tools, and record it in the status map's Standing rules.
+  1. `gh --version` is 2.90.0 or later (the first release with `gh skill`), and
+     `gh skill install --help` lists `--pin`. If not, upgrade `gh`: `brew upgrade gh`
+     on macOS; on Debian or Ubuntu with GitHub's apt source,
+     `sudo apt-get update && sudo apt-get install --only-upgrade gh`; otherwise
+     download the release tarball from `github.com/cli/cli/releases`, check it
+     against the release's checksums file, and put the binary in `~/.local/bin`
+     ahead of the old one on `PATH`. Never pipe a downloaded script into a shell.
+  2. The `gh stack` extension is installed and verified. If `gh extension list` has no
+     `github/gh-stack`, run `gh extension install github/gh-stack --pin v0.3.0`. `gh`
+     does not verify the downloaded binary, so before you run it even once (including
+     `gh stack --help`), compare its sha256 with the digest the release publishes for
+     your platform (`gh api repos/github/gh-stack/releases/tags/v0.3.0
+     --jq '.assets[] | "\(.name) \(.digest)"'`; the binary is
+     `~/.local/share/gh/extensions/gh-stack/gh-stack`), run `gh extension remove
+     gh-stack` on a mismatch, and confirm it is gone.
+  3. The gh-stack skill is installed: `~/.agents/skills/gh-stack/SKILL.md` exists. If
+     not: `gh skill install github/gh-stack gh-stack
+     --pin 2a49e6751238633db504655d8a8eba3e433e827d --agent universal --scope user`
+     (the commit of tag v0.3.0). Read what it installed before relying on it.
+  4. Re-run 1 to 3. If anything still fails, report `BLOCKED` with the failing command
+     and its output. Do not stack by hand, and do not skip the check.
+
+  The kit's startup step does 2 and 3 at sandbox start when `gh` is new enough; this
+  list is what you run when it did not. To move the pins, change this list, the
+  startup script, and its digests together.
 - Repository instructions loaded from each target checkout, including its
   one-command verification.
 - A durable tracker containing the epic and implementation issues.
@@ -166,8 +194,21 @@ Single-change and read-only work are covered by `avoid_when` above.
 8. Never archive dirty, unpushed, unrecoverable, or intentionally retained work.
 9. Never include token, key, credential, or secret values in prompts, logs, API
    calls, comments, or handoff documents.
-10. Hold security-relevant findings (guest-integrity, downgrade, trust-boundary)
-    privately and ask the user how to proceed. Do not file them as public issues.
+10. Security-relevant findings (guest-integrity, downgrade, trust-boundary): tell the
+    user immediately, in your next message and not at the next scheduled report, and
+    keep exploit detail out of any public place. How privately you handle the rest
+    depends on whether the vulnerable code has landed.
+    - **Only in an open, unmerged PR**, with no deploy, preview, release branch, or fork
+      involved: nobody can run it in the wild yet. Tell the user, then fix it in that PR
+      unless they say otherwise, and describe the change by what it does ("sanitize PATH"), not by how to exploit the old state.
+      Rounds of private handling here add review cycles and protect no one.
+    - **Landed** (on the default branch, in a release, or deployed), or reachable
+      through a preview deploy, a CI job with secrets, a release branch, or a fork:
+      hold it privately and ask the user how to proceed. This includes a flaw in landed
+      code that an open PR's fix would reveal. Do not file a public issue.
+    - **Cannot tell whether it landed:** treat it as landed and ask the user.
+    - A repository's own security policy that is stricter than this wins. Tell the user
+      when it is, because the rule above would otherwise have applied.
 11. Never merge, and never change PR draft/ready state, beyond what the user has
     explicitly granted.
 12. One coordinator per effort. A resumed or forked session is a non-coordinator
@@ -358,6 +399,11 @@ Reuse and self-review:
   check runs, a tool missing from its sandbox). Reproduce them on a clean base,
   or read the exact-head check results yourself, and label what you could not
   confirm.
+- **A finish notice can be a progress report.** An agent's "finished" message that says
+  work is still running, jobs are pending, or nothing is pushed yet is not its final
+  report. Do not act on it, do not relay it as a result, and do not nudge the agent:
+  wait for the final report, or for the agent to go idle without one (then see the next
+  item).
 - **Read a finish notice against the agent's status and your last prompt.** A
   finished notice can be the end of an earlier turn, not the reply to your latest
   follow-up. If the agent shows as running or idle with no new activity after your
@@ -449,9 +495,11 @@ into the lower branch (a plain merge, no force-push). The old head stays an
 ancestor, so the stack above stays valid; only the upper PR needs a sync. Any
 force-push still needs the user's approval.
 
-For stacking PRs that already have reviews, follow `references/stacking.md`; it
-points to the `github/gh-stack` skill for the command details instead of repeating
-them.
+For stacking PRs that already have reviews, and for merging a stack without losing
+its approvals, follow `references/stacking.md`; it points to the `github/gh-stack` skill
+for the command details instead of repeating them. Before any push, restack, or retarget
+of a PR that has approvals, ask which of them it would dismiss (a ruleset with
+`dismiss_stale_reviews_on_push` dismisses on every push), and say so to the user first.
 
 For cross-repository dependencies:
 
@@ -532,7 +580,10 @@ record the choices and any later change in the handoff:
   say one line about what you restarted. If it has a WARNING line (the last
   detector run is stale), run `--show` to see the error, then `stop` and start the
   loop again, and say one line. If it starts with `other`, say so once and do
-  nothing else. Make no tool calls beyond those named.
+  nothing else. Make no tool calls beyond those named. Stay completely silent unless
+  something meaningful changed: a human review or comment, a check's final state or a
+  new failure, a head or PR state change, an agent finishing or erroring, or a
+  decision needed. Never narrate check counts moving while checks are pending.
   ```
 
   Use `paseo heartbeat update <id> --cron ...` to change its cadence.
@@ -551,7 +602,7 @@ Bundled assets:
   permission prompts are watched only when you run `agents on` / `permits on`
   (off by default: the harness already sends finish notices and surfaces permits,
   so watching them here would wake the loop on the coordinator's own actions). A
-  transient API error keeps the previous value and is reported. Manage the watch
+  failed query keeps the previous value, and is reported only after repeated failures (see below). Manage the watch
   list with `add`, `remove`, `prune`, `repo`, `agents`, `permits`, and `list`
   (for example `add branch kits@main`,
   `add workflow kits:deploy.yml@main`); `--show` prints the snapshot without
@@ -570,6 +621,18 @@ Bundled assets:
   - **Each PR line** shows its current head, and `stale-review=[...]` when a
     reviewer's latest approval or change request was made on an older head, so you
     need not work out whether it applies.
+  - **Noise is saved but never wakes you.** Check counts moving while checks are still
+    pending (a failure, or checks settling or starting again, still reports); a
+    watched agent going from idle to running because you prompted it (an agent
+    finishing, closing, erroring, appearing, or disappearing still reports); and a
+    failed query, which keeps the previous value and
+    reports an `ERROR` line only after the same item fails `FIRST_MATE_ERROR_RUNS`
+    runs in a row (default 3), once. `--show` always prints every error. A real change
+    in a PR's head, reviews, comments, or merge state is never filtered.
+  - **A hung detector run is killed** after `FIRST_MATE_DETECTOR_SECS` (default 240),
+    logged to `FIRST_MATE_DIR/.wait.log`, and retried at the next interval. `status`
+    shows the last kill as `last-kill=`. Before this, one hung network call left a loop
+    alive but silent.
   - **Merged and closed items** are pruned from the watch list automatically when
     the report that shows them is saved, and the report says so (`PRUNED ...`).
     `autoprune off` turns that off; `prune` does it on demand.
@@ -711,24 +774,36 @@ owners, or named retention are hard stops.
 **Merge sweep.** The status map holds this invariant: *a row exists exactly while its
 resources exist.* Run the sweep whenever the detector reports a PR merged or closed
 (`PRUNED`), in that same turn, so the user never has to ask for cleanup. One pass per
-PR:
+merged PR; never use `git branch -D` or `git worktree remove --force`, since a refusal
+is the signal to stop:
 
 1. Archive the idle agents and Paseo workspaces that PR owned, including its review and
    fix agents.
 2. Remove its git worktrees (`git worktree remove`, then `git worktree prune`).
-3. Delete its local branches, including stack siblings that lost their base, only when
-   each matches its remote branch exactly or is fully contained in the default branch.
-4. Delete the remote branch only if the repository does not do it on merge.
-5. Delete your own scratch for it: files under `tmp/`, drafts, logs, and backups that
-   no row references.
+3. Delete its local branch only if the branch tip equals the PR's final head, and only
+   after step 2, when `git worktree list` no longer shows the branch. After a squash
+   merge the branch is not merged into anything, so `git branch -d` refuses and `-D`
+   would force it; use a compare-and-delete that refuses on any other tip:
+   `sha=$(gh pr view <n> --json headRefOid -q .headRefOid); git update-ref -d
+   refs/heads/<branch> "$sha"`. Do the same for each *merged* PR that was stacked under
+   it; never touch the branch of a PR that is still open, because it will be retargeted
+   (`references/stacking.md`). If the tip differs, leave the branch and mark the row
+   `⚠ cleanup blocked`.
+4. Delete the remote branch only if the repository does not delete it on merge and
+   `gh pr list --base <branch>` shows no open PR based on it (deleting a base closes
+   those PRs).
+5. Delete your own scratch for it: files you created for that PR and named for it (a
+   draft body, a log, a backup, `tmp/cmd/<name>.sh`) that no row references. Never delete
+   the detector's state and watch files, `.wait.*`, the copied scripts, the status map,
+   or `tmp/archive/`.
 6. Delete its row and its footnotes from the status map, and surface what the merge
    unblocked.
 
 If a hard stop applies, do not skip silently: leave the row and add
 `⚠ cleanup blocked: <reason>` to it, so the leftover is visible. A **closed but
 unmerged** PR gets the same checks, but ask the user before deleting any branch or
-worktree that holds commits that exist nowhere else. Do not touch agents, workspaces,
-or branches you did not create.
+worktree that holds commits that exist nowhere else. Do not touch agents, workspaces, or
+branches you did not create.
 
 Ask once for standing permission to sweep, and record it in Standing rules with its
 date. After that, the sweep needs no further word from the user.
@@ -771,7 +846,7 @@ apply as written. Neither delays a direct answer to the user.
 
 **Compact state checkpoint.** Before you delegate, or relay a significant
 follow-up to an agent or the user, write or refresh this block as the first lines of
-`Current Coordination State` in the handoff:
+the `Checkpoint` section of the status map:
 
 ```text
 Checkpoint (UTC time, evidence: verified | hypothesis | unverified)
@@ -947,6 +1022,7 @@ Before declaring coordination complete, verify:
 | Wait script reports an API error | One transient error is noise (the previous value is kept); repeated errors are a blocker. |
 | The loop finished and nobody noticed | Check `last-run=` in `status` and the heartbeat. Restart in the same turn, run the check once with `--show`, and report the gap with timestamps. The Loop Rule and the heartbeat exist to prevent this. |
 | `status` warns that the last run is stale | The loop is stuck or the detector is failing. Run `first-mate-check.py --show` to see the error, then `stop` and start again. |
+| `status` shows `last-kill=` | A detector run hung and was killed; the loop retries by itself. Repeated kills mean a network or `gh` problem: run `first-mate-check.py --show` and read the error. |
 | A report arrives twice | Expected after a kill between report and commit: the two-phase save prefers a duplicate to a miss. Compare the heads; nothing was lost. |
 | A stray `tmp/tmp` appears, or `add pr` says "unknown repo alias" | Different `FIRST_MATE_DIR` or working directory from the one that holds the watch file. Use an absolute `FIRST_MATE_DIR`; the scripts now resolve it, but older copies do not. |
 | After upgrading the scripts, every PR reports a change once | The saved state holds the old merge-state wording. Run `first-mate-check.py --reset` and take the baseline. |

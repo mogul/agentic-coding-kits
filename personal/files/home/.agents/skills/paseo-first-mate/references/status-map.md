@@ -99,8 +99,8 @@ Example:
 credential stack (#695)
   ⏸️ #775 SDK transport v2       parked, #781
   🔄 #730 SDK transport          dd0ca08b  basiliskus ✖ minor   agent d119f19
-  ✅ #728 provider validator     85ce5995  basiliskus ✅
-  ✅ #726 credential revisions   a0ff464e  basiliskus ✅        →you [726m]
+  ✅ #728 provider validator     85ce5995  basiliskus ✅        →you [728m]
+  ✅ #726 credential revisions   a0ff464e  basiliskus ✅
   └▶ main
 
 standalone
@@ -109,14 +109,14 @@ standalone
   🛠️ macOS acceptance stages     ci/uninstall-acceptance-stages  agent 274d59c   →you [acc]
   └▶ main
 
-[726m] cd <worktree> && gh stack merge 728 --squash
+[728m] cd <worktree> && gh stack merge 728 --squash   (merges #726 to #728; checked with gh stack view)
 [acc]  bash tmp/cmd/acc-push.sh   (needs your PAT)
 ```
 
 ## Footnotes
 
 A footnote key is the PR or issue number plus a short suffix when a row needs more
-than one (`726m`, `acc`, `bk`). Never a running counter, so deleting a row and its
+than one (`728m`, `acc`, `bk`). Never a running counter, so deleting a row and its
 footnotes never renumbers anything.
 
 - A command starts with `cd <worktree> &&` so it can be pasted from anywhere. No `#`
