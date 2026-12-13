@@ -1,7 +1,7 @@
 ---
 title: "Allow egress to the Paseo relay"
 description: "Add relay.paseo.sh to the personal kit's network allow-list so the Paseo daemon's outbound encrypted relay connection works from the sandbox"
-status: draft
+status: accepted
 tier: 2
 date: "2026-12-13"
 last_updated: "2026-12-13"
@@ -67,5 +67,5 @@ If a daemon password is set, clients send it inside the encrypted channel.
 
 Run `personal/scripts/verify` and `python3 scripts/run-kit-tests.py personal`. Roll back
 by removing `relay.paseo.sh` from `spec.yaml`, plus the README section, the `verify`
-section 3d3, and this record. The record is AI-authored and remains draft pending human
-review.
+section 3d3, and this record. The record was AI-authored and was accepted by its
+decision maker after human review.
