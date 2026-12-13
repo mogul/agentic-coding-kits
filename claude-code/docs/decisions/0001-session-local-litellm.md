@@ -54,7 +54,7 @@ separate incomplete SSE blocks for them. Normalize consecutive same-ID blocks
 into a single call without changing tool names or argument bytes. A regression
 fixture and live Claude Read/result continuation validate this adapter.
 
-Pin LiteLLM 1.100.4 with patched filelock 4.2.1. Newer LiteLLM releases currently
+Pin LiteLLM 1.100.4 with patched filelock 4.5.3. Newer LiteLLM releases currently
 cap filelock below 4.0, which conflicts with published filelock advisory fixes.
 The chosen locked set was audited without reported vulnerabilities.
 

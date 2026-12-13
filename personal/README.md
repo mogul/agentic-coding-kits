@@ -7,9 +7,10 @@ every sandbox, applied last on top of the global kits.
 It is an opt-in `--kit` mixin. It installs no agent, writes no provider
 configuration, and publishes no ports. It runs two background startup commands: one
 installs Paseo plugins (see [Paseo plugins](#paseo-plugins)), the other installs the
-`gh stack` extension and its skill (see [gh stack](#gh-stack)). It allow-lists four
+`gh stack` extension and its skill (see [gh stack](#gh-stack)). It allow-lists five
 network hosts, `github.com`, `api.github.com`, `release-assets.githubusercontent.com`
-and `registry.npmjs.org`, for those commands.
+and `registry.npmjs.org` for those commands, and `relay.paseo.sh` so the Paseo daemon
+can reach the [Paseo relay](#paseo-relay).
 
 ## What it ships
 
@@ -294,6 +295,22 @@ credential-shaped string is shipped, and `acq kit validate` when available.
 `shellcheck` runs when installed. There is no live sandbox check: the kit only
 drops files and starts one plugin installer that needs the separate paseo kit, so a live run would exercise acq and that kit rather than this one. The installer itself is exercised against a real Paseo daemon in an isolated home; see ADR 0003.
 
+## Paseo relay
+
+`caps.network.allow` lists `relay.paseo.sh` (port 443, TLS) so the Paseo daemon's
+outbound relay connection can leave the sandbox, which lets a phone or the hosted app
+reach the daemon with no inbound port. Paseo's
+[security model](https://github.com/getpaseo/paseo/blob/main/public-docs/security.md)
+makes the relay untrusted: traffic is end-to-end encrypted (Noise `NK`, `X25519`,
+`ChaCha20-Poly1305`) against the daemon's own key, and the relay sees only IP
+addresses, timing, message sizes and session IDs.
+
+This only opens the perimeter. The relay is off in a new Paseo home until you enable
+it (`paseo daemon pair --relay`, or `daemon.relay.enabled` in `config.json`), and the
+kit does not enable it. Treat the pairing link like a password, and set a daemon
+password if you bind the daemon to a network address. Reasoning:
+[`docs/decisions/0007`](docs/decisions/0007-allow-paseo-relay-egress.md).
+
 ## Security notes
 
 - **No secrets.** The skills and scripts reference credentials by variable name
@@ -307,6 +324,10 @@ drops files and starts one plugin installer that needs the separate paseo kit, s
   `caps.network` is sandbox-wide, not scoped to the installer, so any agent or plugin
   there can also reach them (clones, gists, pushes, package fetches). The paseo kit
   already allows the npm registry.
+- **`relay.paseo.sh` is open to every agent in the sandbox too.** It is an
+  end-to-end encrypted rendezvous point operated by the Paseo project, not a general
+  upload target, but any process in the sandbox can open a connection to it. See
+  [Paseo relay](#paseo-relay).
 - **Plugins are code, not text.** A listed plugin runs unsandboxed. Review a plugin's
   source at the exact commit before you add or move its pin, and check what it fetches
   and writes. Some plugins run commands at install: `beautiful-chat` declares
