@@ -27,7 +27,7 @@ An acq `hybrid/v1` skill kit. Start with [`README.md`](README.md).
   `files/home/gh-stack-install.sh` (ADR 0006; moving its pins means changing the tag,
   the commit, and both digests together). Skills are dropped at their final path;
   do not add a step to link or fetch them. It has no `agent:` block, and `caps.network`
-  lists `github.com`, `api.github.com`, `release-assets.githubusercontent.com` and
-  `registry.npmjs.org`. A new Paseo plugin is one `install_plugin ID git:owner/repo <40-hex>`
+  lists `github.com`, `api.github.com`, `release-assets.githubusercontent.com`,
+  `registry.npmjs.org` and `relay.paseo.sh` (the Paseo relay; ADR 0007). A new Paseo plugin is one `install_plugin ID git:owner/repo <40-hex>`
   (or `npm:pkg <x.y.z>`) line in that script; the script refuses unpinned sources and
   `scripts/verify` section 3d checks it. Read the plugin's source at the pin first.

@@ -374,6 +374,11 @@ else
 fi
 [ "$stack_bad" -eq 0 ] && ok "gh stack installer is mode 0755, wired to a background startup command, pinned and digest-checked, hosts allow-listed, behaviour tests pass ($(grep -c ' ok$' "$WORK/stack.log") tests)"
 
+info "3d3. Paseo relay egress is allow-listed"
+relay_bad=0
+printf '%s\n' "$spec_caps" | grep -qE '^[[:space:]]+-[[:space:]]+relay\.paseo\.sh[[:space:]]*$' || { bad "caps.network.allow does not list relay.paseo.sh"; relay_bad=1; }
+[ "$relay_bad" -eq 0 ] && ok "caps.network.allow lists relay.paseo.sh (default port 443)"
+
 info "3e. Diagram Design provenance and offline export guard"
 if "$PYTHON_BIN" "$KIT_DIR/scripts/test-diagram-design.py" >"$WORK/diagram.log" 2>&1; then
   ok "Diagram Design hashes, offline templates, guarded SVG export and browser denial tests pass"

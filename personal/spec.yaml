@@ -30,7 +30,10 @@
 #
 # EGRESS: github.com for `git clone` of git-sourced plugins, registry.npmjs.org for
 # npm-sourced ones, and api.github.com plus release-assets.githubusercontent.com for
-# `gh extension install` and `gh skill install`. The skills themselves need none; the
+# `gh extension install` and `gh skill install`, and relay.paseo.sh (443) so the Paseo
+# daemon can open its outbound, end-to-end encrypted relay connection (decisions/0007).
+# This kit only opens the perimeter; the relay stays off until enabled in Paseo. The
+# skills themselves need none; the
 # first-mate scripts call the `gh` and `paseo` CLIs when the agent runs them, and those
 # CLIs' needs belong to other kits.
 #
@@ -47,7 +50,7 @@ description: >
   First Mate skill plus pinned vendored skills from Matt Pocock and HumanLayer,
   dropped into ~/.agents/skills, plus a startup step that installs pinned Paseo
   plugins into the Paseo daemon when the paseo kit is also applied. Opt-in
-  mixin; egress to github.com and registry.npmjs.org only; no ports.
+  mixin; egress to github.com, registry.npmjs.org and the Paseo relay only; no ports.
 
 caps:
   network:
@@ -56,6 +59,7 @@ caps:
       - api.github.com
       - release-assets.githubusercontent.com
       - registry.npmjs.org
+      - relay.paseo.sh
 
 files:
   - path: /home/agent/.agents/skills/paseo-first-mate/SKILL.md
