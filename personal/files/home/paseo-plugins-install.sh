@@ -174,34 +174,49 @@ install_plugin() {
   log "$id FAILED to install from $target after $ATTEMPTS attempts"
 }
 
-# Codex Style Annotations v0.2.2, the commit the Paseo registry lists for
-# xzthemeofsss/quote-notes (https://paseo.sh/plugins/xzthemeofsss/quote-notes).
-install_plugin quote-notes git:xzthemeofsss/paseo-plugins 5ce92527c99a328b28775c7d745f324f2cc84309
+# Every plugin below was source-reviewed at its pin. Pins are the upstream default
+# branch heads on 2026-12-16.
 
-# Skills v0.4.0, the version the Paseo registry lists for gpambrozio/skills
-# (https://paseo.sh/plugins/gpambrozio/skills). npm tarball sha512 reviewed:
-# zMgP2U/vrRsLkKhoQICkN52+YoDy2WkkYymEDmruduKxf4Dq99Ct8Pk3xqJyAzijq2oprMFYLbj/wT6XepBLeA==
-install_plugin skills npm:@gpambrozio/paseo-skills 0.4.0
+# Mermaid 0.6.0 (npm). Client-only: no server entry, network or subprocess.
+# npm tarball sha512 reviewed:
+# ajCQpoInALLGPxgjleaBv7SS+/yPpZzTWkGoAaTzjC1t0/jE87dnI/3taCphyx0i6+3PjZVx3/EDp0wy+ZDxlw==
+install_plugin mermaid npm:paseo-plugin-mermaid 0.6.0
 
-# Mermaid v0.5.0, the version the Paseo registry lists for dutchakdev/mermaid
-# (https://paseo.sh/plugins/dutchakdev/mermaid). npm tarball sha512 reviewed:
-# vNVNE1b0z7HJ1093jT1Cz/f3QYXFKg6yTfdqTHeFqaa9Ks437b0nrmQRdY/tWC9XDdXvgjWCCS1v9CsYYsCOhg==
-install_plugin mermaid npm:paseo-plugin-mermaid 0.5.0
-
-# Beautiful Chat 0.1.0 by ABorakati, the commit the Paseo registry lists for
-# aborakati/beautiful-chat (https://paseo.sh/plugins/aborakati/beautiful-chat).
-# Its manifest runs `npm ci --include=dev` at install, from a lockfile whose
-# packages all resolve from registry.npmjs.org with integrity hashes. The build runs
-# only from this pinned commit's manifest.
-install_plugin beautiful-chat git:ABorakati/beautiful-chat 42b61d8301b5400a67821bbbfcf99fa8b681dc37
-
-# Emoji v0.1.0 by YoseptF, reviewed at the registry pin. Client-only composer
-# autocomplete; no server entry, runtime dependencies, or build commands.
+# Emoji v0.1.0 by YoseptF. Client-only composer autocomplete; no server entry,
+# runtime dependencies, or build commands.
 install_plugin emoji git:YoseptF/paseo-emoji 425e37563234d05a3ceaf15040db221625537db9
 
-# Agent Office v0.2.0 by gyuha, reviewed at the registry pin. Observes agent
-# metadata and renders embedded assets; no file writes, commands, or external
-# service requests. Requires Paseo 0.15.2 or later on the daemon and client.
-install_plugin agent-office git:gyuha/agent-office 47b99a0d8a619a97af2443dede661e3b9b45b1bc
+# Agent Office v0.4.0 by gyuha. Observes agent metadata and renders embedded assets;
+# no file writes, commands, or external service requests. Needs Paseo 0.15.2+.
+install_plugin agent-office git:gyuha/agent-office 9b66374d51318311ca6959b3c7c2307e8bb74957
+
+# Agent Lobby v0.1.7 by linhmh8. Client-only pixel-art office; no server entry or
+# build commands. Needs Paseo 0.11.2+.
+install_plugin lobby git:linhmh8/agent-lobby 411692e3b61dcd5d4c182279769e6e4d0776ec97
+
+# A2UI v0.1.0 by JoeHutchinson. Server tool plus client renderer; no subprocess,
+# network or build commands. Needs Paseo 0.17.3+.
+install_plugin a2ui git:JoeHutchinson/paseo-a2ui 82f3a2be3f3323ab701bb192ea002c7c64cbdda0
+
+# Better Paseo v1.9.0 by roundreddot. Its manifest runs `npm ci --omit=dev
+# --ignore-scripts` and `node scripts/build-client.mjs --install` at install, from a
+# lockfile whose packages all resolve from registry.npmjs.org. Its optional
+# translation and link-title features make outbound requests only when enabled and
+# only to hosts the sandbox allow-list permits. Needs Paseo 0.17.0+.
+install_plugin better-paseo git:roundreddot/better-paseo 9840031dc056117aab7be56f9602324e66cf1fcd
+
+# Custom Title v0.3.0 by NightWatcher314. Server code runs the local `paseo` CLI
+# (15 s timeout) to rename agents; no network or build commands. Needs Paseo 0.16.0+.
+install_plugin paseo-custom-title git:NightWatcher314/paseo-custom-title 0582c1e4439704d5f54bf07f6d0040156161b491
+
+# Skill Hub v0.2.3 by LucasLan666666. Server code scans configured skill sources
+# (runs `git`) and creates or removes symlinks in ~/.agents/skills, ~/.claude/skills
+# and other target directories. Needs Paseo 0.17.4+.
+install_plugin skill-hub git:LucasLan666666/paseo-skill-hub 0301645422dd3623969c9d55fcd1d36105443072
+
+# Tree Sidebar v0.18.2 by NightWatcher314. Server code runs `git` for worktree
+# lookups and opens a local WebSocket to the daemon; no build commands or external
+# network. Needs Paseo 0.21.0+.
+install_plugin tree-sidebar git:NightWatcher314/paseo-tree-sidebar 72bb990704ac5e3b0668869ae9439228455a3a77
 
 exit 0
