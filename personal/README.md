@@ -96,11 +96,12 @@ This kit does not upgrade either runtime. A plugin whose floor is above the daem
 version is refused by the daemon and the others still install; see
 [Plugins need a newer Paseo](TROUBLESHOOTING.md#plugins-need-a-newer-paseo). All nine
 were source-reviewed at these exact pins (the default-branch heads on 2026-12-16).
-A live run of `paseo-plugins-install.sh` on a Paseo 0.21.5 daemon installed eight of the nine
-(all but `agent-office`) and each reported `running`, in about 90 seconds. `agent-office` failed
-all three attempts with `No space left on device`: the daemon clones the whole repository, which is
-about 490 MB on GitHub, and the sandbox disk had about 100 MB free. Allow roughly 1 GB of free disk
-for it. Plugin UI behavior is not verified.
+A live run of `paseo-plugins-install.sh` on a Paseo 0.21.5 daemon installed all nine plugins and
+each reported `running`. Agent Office needs real disk: the daemon clones the whole repository (about
+490 MB on GitHub, 647 MB on disk), and on a nearly full sandbox disk its first run failed all three
+attempts with `No space left on device`. Allow roughly 1 GB free; after that the installer's rerun
+installed it and skipped the rest. The plugins and Skill Hub's config survived a sandbox stop and
+start. Plugin UI behavior is not verified.
 
 **Replacing the earlier set.** The kit used to install `quote-notes`, `skills` and
 `beautiful-chat` as well, and Mermaid at 0.5.0. The installer only adds plugins, so a
