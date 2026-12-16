@@ -78,47 +78,41 @@ Log: `~/.local/state/paseo/paseo-plugins.log`. Check the result with `paseo plug
 Plugins live under the daemon's home, which is not persisted past the sandbox, so
 each new sandbox installs them again.
 
-| Plugin | Source | Pin (sha512s are recorded for reviewers; nothing checks them at install) | Notes |
+| Plugin | Source | Pin | Notes |
 | --- | --- | --- | --- |
-| [`quote-notes`](https://paseo.sh/plugins/xzthemeofsss/quote-notes) ("Codex Style Annotations", 0.2.2) by xzthemeofsss | `git:xzthemeofsss/paseo-plugins` | `5ce92527c99a328b28775c7d745f324f2cc84309` | Client plus a one-line settings registration; no server handlers. Needs Paseo 0.11.4 or later. Disable the older `quote` plugin first if you add it. Some labels are in Chinese. |
-| [`skills`](https://paseo.sh/plugins/gpambrozio/skills) ("Skills", 0.4.0) by gpambrozio | `npm:@gpambrozio/paseo-skills` | `0.4.0` (sha512 `zMgP2U/vrRsLkKhoQICkN52+YoDy2WkkYymEDmruduKxf4Dq99Ct8Pk3xqJyAzijq2oprMFYLbj/wT6XepBLeA==`) | Lists the skills each agent session can use, renders each `SKILL.md`, and can invoke one. Reads the skill directories under `~/.claude`, `~/.codex` (or `$CODEX_HOME`) and the project-level ones for the agent's working directory; writes nothing; no network or subprocess. Shows this kit's 30 skills in the Paseo UI. Needs Paseo 0.9 or later. |
-| [`mermaid`](https://paseo.sh/plugins/dutchakdev/mermaid) (0.5.0) by dutchakdev | `npm:paseo-plugin-mermaid` | `0.5.0` (sha512 `vNVNE1b0z7HJ1093jT1Cz/f3QYXFKg6yTfdqTHeFqaa9Ks437b0nrmQRdY/tWC9XDdXvgjWCCS1v9CsYYsCOhg==`) | Draws `mermaid` code blocks in chat as diagrams (flowcharts and sequence diagrams itself, other types through Paseo's Markdown on 0.13 or later), and opens `.mmd` files as diagrams. Runs only in the app: no server code, network or subprocess. Needs Paseo 0.11 or later. If you install Better Paseo, turn off its "Plugin markdown for replies" setting. |
-| [`beautiful-chat`](https://paseo.sh/plugins/aborakati/beautiful-chat) (0.1.0) by ABorakati | `git:ABorakati/beautiful-chat` | `42b61d8301b5400a67821bbbfcf99fa8b681dc37` | Redraws chat timeline items (tool calls, reasoning, checklists, prompts, errors, replies) as typed, syntax-highlighted cards that follow the Paseo theme, with its own settings page and chat find. The code does not gate on provider, so it applies to every agent; only the OMP-specific parts (job and IRC envelopes) are provider specific. Its manifest runs `npm ci --include=dev` during install, so the daemon needs `npm` on its PATH and `registry.npmjs.org`. Its server spawns `xdg-open` for "reveal path", which does nothing useful in a headless sandbox. **Conflicts with `mermaid` by default, see below.** |
-| [`emoji`](https://paseo.sh/plugins/yoseptf/emoji) (0.1.0) by YoseptF | `git:YoseptF/paseo-emoji` | `425e37563234d05a3ceaf15040db221625537db9` | Adds Slack-style `:emoji:` autocomplete to the composer using a bundled dictionary. Client-only; no server entry, runtime dependencies, network requests, or build commands. Uses the composer's DOM on desktop/web and intercepts Enter/Tab to accept a suggestion; native mobile is a no-op. Needs Paseo 0.8.0 or later. |
-| [`agent-office`](https://paseo.sh/plugins/gyuha/agent-office) (0.2.0) by gyuha | `git:gyuha/agent-office` | `47b99a0d8a619a97af2443dede661e3b9b45b1bc` | Shows agents as characters in an office. Observes agent/workspace metadata and lifecycle events; keeps state in memory and uses embedded image assets. Does not start agents, approve permissions, write files, spawn commands, or call external services. Desktop/web animation; basic text fallback on mobile. Needs Paseo 0.15.2 or later on both daemon and client. Failed polling can leave stale status; use Paseo's agent state for authoritative decisions. Does not require Agent Team. |
+| [`mermaid`](https://paseo.sh/plugins/dutchakdev/mermaid) (0.6.0) by dutchakdev | `npm:paseo-plugin-mermaid` | `0.6.0` (sha512 `ajCQpoInALLGPxgjleaBv7SS+/yPpZzTWkGoAaTzjC1t0/jE87dnI/3taCphyx0i6+3PjZVx3/EDp0wy+ZDxlw==`; recorded for reviewers, not checked at install) | Draws `mermaid` code blocks in chat as diagrams and opens `.mmd` files as diagrams. Client-only: no server code, network or subprocess. Needs Paseo 0.11 or later. If Better Paseo's "Plugin markdown for replies" is on, it can take replies before Mermaid sees them; see below. |
+| [`emoji`](https://paseo.sh/plugins/yoseptf/emoji) (0.1.0) by YoseptF | `git:YoseptF/paseo-emoji` | `425e37563234d05a3ceaf15040db221625537db9` | Slack-style `:emoji:` autocomplete in the composer from a bundled dictionary. Client-only; no server entry, runtime dependencies, network requests or build commands. Desktop/web only. Needs Paseo 0.8.0 or later. |
+| [`agent-office`](https://paseo.sh/plugins/gyuha/agent-office) (0.4.0) by gyuha | `git:gyuha/agent-office` | `9b66374d51318311ca6959b3c7c2307e8bb74957` | Shows agents as characters in an office. Observes agent and workspace metadata and lifecycle events; no file writes, subprocess or external requests. Needs Paseo 0.15.2 or later on daemon and client. |
+| [`lobby`](https://github.com/linhmh8/agent-lobby) ("Agent Lobby", 0.1.7) by linhmh8 | `git:linhmh8/agent-lobby` | `411692e3b61dcd5d4c182279769e6e4d0776ec97` | A second pixel-art office view of your agents, with chat. Client-only; no server entry, subprocess or build commands; keeps its preferences in `localStorage`. Needs Paseo 0.11.2 or later. Overlaps Agent Office. |
+| [`a2ui`](https://github.com/JoeHutchinson/paseo-a2ui) ("A2UI", 0.1.0, Apache-2.0) by JoeHutchinson | `git:JoeHutchinson/paseo-a2ui` | `82f3a2be3f3323ab701bb192ea002c7c64cbdda0` | Lets agents render interactive A2UI forms, choices and cards in chat. Server hooks on agent open, turn and archive plus a client renderer; no subprocess, network or build commands. Needs Paseo 0.17.3 or later. |
+| [`better-paseo`](https://github.com/roundreddot/better-paseo) ("Better Paseo", 1.9.0) by roundreddot | `git:roundreddot/better-paseo` | `9840031dc056117aab7be56f9602324e66cf1fcd` | One board for every agent, plus a faster chat timeline. **Large**: its manifest runs `npm ci --omit=dev --ignore-scripts` and `node scripts/build-client.mjs --install` at install, from a lockfile that resolves only from `registry.npmjs.org`. Its server reads under the home directory, writes small state files under the Paseo home, and can open editors. Optional translation and link-title features send text to third-party hosts only when switched on, and the sandbox allow-list blocks those hosts. Needs Paseo 0.17.0 or later. |
+| [`paseo-custom-title`](https://github.com/NightWatcher314/paseo-custom-title) ("Custom Title", 0.3.0) by NightWatcher314 | `git:NightWatcher314/paseo-custom-title` | `0582c1e4439704d5f54bf07f6d0040156161b491` | Customises workspace-title prompts, reusing Paseo's metadata-generation model. Server code runs the local `paseo` CLI (15 s timeout) to rename agents; no network or build commands. Needs Paseo 0.16.0 or later. |
+| [`skill-hub`](https://github.com/LucasLan666666/paseo-skill-hub) ("Skill Hub", 0.2.3) by LucasLan666666 | `git:LucasLan666666/paseo-skill-hub` | `0301645422dd3623969c9d55fcd1d36105443072` | Links skill folders into the directories agents read. Runs `git` and **creates and removes symlinks** in `~/.agents/skills`, `~/.claude/skills` and any other target you configure. The installer seeds its config (`~/.config/paseo-skill-hub/config.json`) with two sources and the default targets, only when that file does not exist; later edits in the UI are never overwritten, and a source added to the script later does not reach an existing config. The sources are `~/.agentic-coding-playbook/skills` (12 flat skills; shown as missing if the playbook is not installed) and a pinned clone of [`GSA-TTS/agentic-coding-patterns`](https://github.com/GSA-TTS/agentic-coding-patterns) (CC0-1.0), sparse-checked-out to `.agents/skills` under `~/.local/share/skill-sources/agentic-coding-patterns` (30 skills, 18 of them one folder down in `communications/`, `frontend/`, `meta/` and `outreach/`). Skill Hub only lists local directories, so the installer clones first with `clone_skill_source NAME OWNER/REPO <40-hex> [PATH]`, which refuses an unpinned or malformed argument and never moves an existing checkout. Skill Hub finds nested skills recursively but deploys each as a flat `<target>/<folder>` link, so the nesting never reaches the agents. A source only lists skills: nothing is linked until you deploy. Do not add a source that shadows this kit's vendored skills. Needs Paseo 0.17.4 or later. |
+| [`tree-sidebar`](https://github.com/NightWatcher314/paseo-tree-sidebar) ("Tree Sidebar", 0.18.2) by NightWatcher314 | `git:NightWatcher314/paseo-tree-sidebar` | `72bb990704ac5e3b0668869ae9439228455a3a77` | Nests sub-agents under the agent that started them, across worktrees and projects. Runs `git` for worktree lookups and opens a local WebSocket to the daemon; no build commands or external network. Needs Paseo 0.21.0 or later. |
 
-**Compatibility and verification:** the full list now requires Paseo **0.15.2 or
-later** on both daemon and client for Agent Office. This kit does not upgrade
-either runtime. Emoji and Agent Office were source-reviewed at these exact pins.
-Live results from a real sandbox:
+**Compatibility and verification:** the newest plugin, Tree Sidebar, needs Paseo
+**0.21.0 or later** on both daemon and client; Better Paseo, Skill Hub and A2UI need 0.17.x.
+This kit does not upgrade either runtime. A plugin whose floor is above the daemon's
+version is refused by the daemon and the others still install; see
+[Plugins need a newer Paseo](TROUBLESHOOTING.md#plugins-need-a-newer-paseo). All nine
+were source-reviewed at these exact pins (the default-branch heads on 2026-12-16).
+A live run of `paseo-plugins-install.sh` on a Paseo 0.21.5 daemon installed all nine plugins and
+each reported `running`. Agent Office needs real disk: the daemon clones the whole repository (about
+490 MB on GitHub, 647 MB on disk), and on a nearly full sandbox disk its first run failed all three
+attempts with `No space left on device`. Allow roughly 1 GB free; after that the installer's rerun
+installed it and skipped the rest. The plugins and Skill Hub's config survived a sandbox stop and
+start. The operator opened the app and reported the plugin UIs (including the Skill Hub matrix, Tree Sidebar and Agent Office) looked right; that was a visual check, not a test of every feature.
 
-- On Paseo **0.15.0** (what the paseo kit installed at the time), `quote-notes`,
-  `skills`, `mermaid`, `beautiful-chat` and `emoji` all installed and reported
-  `running`. `agent-office` was refused by the daemon with
-  `requires Paseo >=0.15.2. Your daemon is 0.15.0` and installed nothing; the other
-  five were unaffected.
-- After upgrading the CLI to 0.15.4 and re-running `~/paseo-plugins-install.sh`,
-  `agent-office` installed.
+**Replacing the earlier set.** The kit used to install `quote-notes`, `skills` and
+`beautiful-chat` as well, and Mermaid at 0.5.0. The installer only adds plugins, so a
+sandbox that already has those keeps them: remove one with `paseo plugin remove <id>`.
+Reasoning: [`docs/decisions/0008`](docs/decisions/0008-revise-paseo-plugin-set.md).
 
-See [Agent Office needs a newer Paseo](TROUBLESHOOTING.md#agent-office-needs-a-newer-paseo).
-Emoji and Agent Office UI behavior is still not verified. The earlier four-plugin
-installer run on Paseo 0.12.0 does not establish compatibility for these additions.
-
-**Mermaid and Beautiful Chat: switch one setting off, once per browser.** Beautiful Chat's
-**Assistant markdown** setting is on by default and takes assistant replies before Mermaid
-sees them, so Mermaid blocks show as plain code. In the Paseo app open
-**Settings, Plugins, Beautiful Chat** and turn **Assistant markdown** off; Paseo then draws
-replies itself and Mermaid draws the diagrams. (Mermaid's own overview calls the
-equivalent setting in a different plugin, Better Paseo, "Plugin markdown for replies";
-Beautiful Chat's is named **Assistant markdown**.)
-
-Beautiful Chat keeps its settings in the browser's `localStorage` under
-`paseo/beautiful-chat/preferences/v1`, not on the daemon, so the kit cannot set this for
-you. `localStorage` belongs to the page origin. It carries across sandboxes only if you
-reach them through the same origin, such as the hosted app at `app.paseo.sh` or the desktop
-app. A daemon-served web UI on a per-sandbox published port is a new origin each time and
-needs the toggle again. On a native mobile client `localStorage` may not exist, in which
-case the choice is not saved and the conflict returns; that is untested.
+**Mermaid and Better Paseo.** Better Paseo's "Plugin markdown for replies" setting can
+draw assistant replies before Mermaid sees them, leaving Mermaid blocks as plain code. If
+that happens, turn that setting off in **Settings, Plugins, Better Paseo**; Paseo then draws
+replies itself and Mermaid draws the diagrams. This is untested here. Better Paseo keeps
+settings in the plugin's own store or the browser, so the kit cannot set it for you.
 
 To add or change one, edit the `install_plugin` lines at the bottom of
 `files/home/paseo-plugins-install.sh`, read the plugin's source, and run
@@ -330,8 +324,8 @@ password if you bind the daemon to a network address. Reasoning:
   [Paseo relay](#paseo-relay).
 - **Plugins are code, not text.** A listed plugin runs unsandboxed. Review a plugin's
   source at the exact commit before you add or move its pin, and check what it fetches
-  and writes. Some plugins run commands at install: `beautiful-chat` declares
-  `build: npm ci --include=dev`, which executes with the daemon's privileges and the sandbox's
+  and writes. Some plugins run commands at install: `better-paseo` declares
+  `npm ci --omit=dev --ignore-scripts` and a build script, which execute with the daemon's privileges and the sandbox's
   registry access (npm lifecycle scripts of its dependencies included). Read a plugin's `paseo-plugin.json` `build` list as well as its code. The installer reaches only `github.com` and `registry.npmjs.org`
   (and whatever the daemon's own allow-list permits); the egress allow-list is the only network control, and the
   plugin runs inside it.

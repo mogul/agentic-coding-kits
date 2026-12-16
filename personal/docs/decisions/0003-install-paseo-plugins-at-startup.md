@@ -2,6 +2,8 @@
 
 **Status:** accepted (2026-11-07)
 
+> Plugin list revised by [0008](0008-revise-paseo-plugin-set.md).
+
 ## Context
 
 The author uses Paseo plugins in the Paseo web UI that the separate `paseo` kit runs
