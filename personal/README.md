@@ -95,8 +95,8 @@ each new sandbox installs them again.
 This kit does not upgrade either runtime. A plugin whose floor is above the daemon's
 version is refused by the daemon and the others still install; see
 [Plugins need a newer Paseo](TROUBLESHOOTING.md#plugins-need-a-newer-paseo). All nine
-were source-reviewed at these exact pins (the default-branch heads on 2026-12-16) and
-installed live on Paseo 0.21.5; their UI behavior is not verified here.
+were source-reviewed at these exact pins (the default-branch heads on 2026-12-16).
+Live installation and UI behavior of this set are not yet verified.
 
 **Replacing the earlier set.** The kit used to install `quote-notes`, `skills` and
 `beautiful-chat` as well, and Mermaid at 0.5.0. The installer only adds plugins, so a
