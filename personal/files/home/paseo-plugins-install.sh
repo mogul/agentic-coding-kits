@@ -174,6 +174,33 @@ install_plugin() {
   log "$id FAILED to install from $target after $ATTEMPTS attempts"
 }
 
+# Give Skill Hub the playbook's skills as a source. Skill Hub keeps its config in
+# $XDG_CONFIG_HOME/paseo-skill-hub/config.json (default ~/.config/...) and re-reads
+# it on each request. Written only when absent, so a later edit in its UI survives
+# a restart. It only lists the source: no link is created until someone deploys.
+seed_skill_hub_config() {
+  case "${XDG_CONFIG_HOME:-}" in /*) cfg_home="$XDG_CONFIG_HOME" ;; *) cfg_home="$HOME/.config" ;; esac
+  cfg="$cfg_home/paseo-skill-hub/config.json"
+  if [ -e "$cfg" ]; then
+    log "skill-hub config exists ($cfg); left alone"
+    return 0
+  fi
+  tmp="$cfg.$$.tmp"
+  if (umask 077; mkdir -p "$cfg_home/paseo-skill-hub" &&
+      printf '%s\n' '{' '  "version": 2,' '  "values": {' \
+        '    "sources": ["~/.agentic-coding-playbook/skills"],' \
+        '    "targets": [' \
+        '      { "id": "shared", "name": "", "path": "~/.agents/skills" },' \
+        '      { "id": "claude", "name": "", "path": "~/.claude/skills" }' \
+        '    ],' '    "language": "system"' '  }' '}' >"$tmp") 2>>"$LOG" &&
+     mv "$tmp" "$cfg" 2>>"$LOG"; then
+    log "seeded skill-hub config with source ~/.agentic-coding-playbook/skills"
+  else
+    rm -f "$tmp" 2>/dev/null
+    log "could not seed skill-hub config at $cfg"
+  fi
+}
+
 # Every plugin below was source-reviewed at its pin. Pins are the upstream default
 # branch heads on 2026-12-16.
 
@@ -211,7 +238,9 @@ install_plugin paseo-custom-title git:NightWatcher314/paseo-custom-title 0582c1e
 
 # Skill Hub v0.2.3 by LucasLan666666. Server code scans configured skill sources
 # (runs `git`) and creates or removes symlinks in ~/.agents/skills, ~/.claude/skills
-# and other target directories. Needs Paseo 0.17.4+.
+# and other target directories. Needs Paseo 0.17.4+. Its config is seeded just
+# before the install with the playbook's skills as its one source.
+seed_skill_hub_config
 install_plugin skill-hub git:LucasLan666666/paseo-skill-hub 0301645422dd3623969c9d55fcd1d36105443072
 
 # Tree Sidebar v0.18.2 by NightWatcher314. Server code runs `git` for worktree

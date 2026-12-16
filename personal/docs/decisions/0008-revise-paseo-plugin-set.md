@@ -34,13 +34,13 @@ risk_treatment: "accept"
 | `a2ui` | none | agent hooks; no subprocess or network |
 | `better-paseo` | `npm ci --omit=dev --ignore-scripts`, `node scripts/build-client.mjs --install` (all packages from `registry.npmjs.org`) | reads under the home directory, writes small state files, can open editors; optional translation and link-title features send text to third-party hosts only when enabled |
 | `paseo-custom-title` | none | runs the local `paseo` CLI to rename agents |
-| `skill-hub` | none | runs `git`; creates and removes symlinks in the configured skill directories (`~/.agents/skills`, `~/.claude/skills` by default) |
+| `skill-hub` | none (config seeded by the installer, see Consequences) | runs `git`; creates and removes symlinks in the configured skill directories (`~/.agents/skills`, `~/.claude/skills` by default) |
 | `tree-sidebar` | none | runs `git`; local WebSocket to the daemon |
 
 ## Consequences
 
 - **Version floors rise.** Tree Sidebar needs Paseo 0.21.0 or later; Better Paseo, Skill Hub and A2UI need 0.17.x. An older daemon refuses the plugin and installs the rest.
-- **Skill Hub can shadow vendored skills.** It starts with no sources. A source that holds a skill named like one of this kit's vendored skills would replace or link over it in `~/.agents/skills`, so choose sources with care.
+- **Skill Hub is seeded with one source.** Just before installing it, the script writes `~/.config/paseo-skill-hub/config.json` with `~/.agentic-coding-playbook/skills` as its source and the default targets (`~/.agents/skills`, `~/.claude/skills`), only if the file is absent. Skill Hub's scan found the playbook's 12 skills there. Listing a source creates no links. Skill Hub refuses to deploy over an existing directory or a link to a different skill, so a later source with a skill named like one of this kit's vendored skills cannot silently replace it. The playbook's skills are already symlinked into both targets by the playbook install, so they show as linked.
 - **Agent Lobby and Agent Office overlap.** Both are kept deliberately.
 - **Better Paseo and Mermaid may conflict** over reply markdown. Better Paseo's "Plugin markdown for replies" setting is the likely switch; this is untested.
 - **Pins to the default branch head are a snapshot.** They do not track upstream; each move needs a new review.
