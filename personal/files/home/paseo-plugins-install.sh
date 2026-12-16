@@ -174,10 +174,88 @@ install_plugin() {
   log "$id FAILED to install from $target after $ATTEMPTS attempts"
 }
 
-# Give Skill Hub the playbook's skills as a source. Skill Hub keeps its config in
-# $XDG_CONFIG_HOME/paseo-skill-hub/config.json (default ~/.config/...) and re-reads
-# it on each request. Written only when absent, so a later edit in its UI survives
-# a restart. It only lists the source: no link is created until someone deploys.
+# Skill Hub sources. Skill Hub lists local directories only (no URL, ref or pin),
+# so a source that lives on GitHub is cloned here first. skill_sources collects
+# the directories to list; add_skill_source refuses anything that is not safe to
+# write into the JSON config below.
+SKILL_SOURCES_DIR="${PASEO_SKILL_SOURCES_DIR:-$HOME/.local/share/skill-sources}"
+skill_sources=""
+
+add_skill_source() {
+  case "$1" in
+    ""|*[!A-Za-z0-9_./~-]*) log "skill source REFUSED: unsafe path '$1'"; return 0 ;;
+  esac
+  skill_sources="${skill_sources}${skill_sources:+
+}$1"
+}
+
+# clone_skill_source NAME OWNER/REPO SHA [PATH]
+#   Clones https://github.com/OWNER/REPO at the full 40-hex commit SHA into
+#   $SKILL_SOURCES_DIR/NAME, checking out only PATH when given, and lists
+#   NAME/PATH as a Skill Hub source. Like install_plugin it refuses anything
+#   unpinned, never moves an existing checkout, and never fails the sandbox.
+clone_skill_source() {
+  name="$1"; repo="$2"; pin="${3:-}"; sub="${4:-}"
+  case "$name" in
+    ""|.*|*[!A-Za-z0-9_.-]*) log "skill source REFUSED: name must be letters, digits, '.', '_' or '-', got '$name'"; return 0 ;;
+  esac
+  case "$repo" in
+    ""|/*|*/|*/*/*|*..*|*[!A-Za-z0-9_./-]*) log "skill source $name REFUSED: repo must be owner/repo, got '$repo'"; return 0 ;;
+    */*) : ;;
+    *) log "skill source $name REFUSED: repo must be owner/repo, got '$repo'"; return 0 ;;
+  esac
+  case "$pin" in
+    *[!0-9a-f]*|"") log "skill source $name REFUSED: needs a full lowercase commit SHA, got '$pin'"; return 0 ;;
+  esac
+  [ "${#pin}" -eq 40 ] || { log "skill source $name REFUSED: commit pin must be 40 hex characters, got '$pin'"; return 0; }
+  case "$sub" in
+    /*|*..*|*[!A-Za-z0-9_./-]*) log "skill source $name REFUSED: path must be relative, got '$sub'"; return 0 ;;
+  esac
+
+  dest="$SKILL_SOURCES_DIR/$name"
+  src_dir="$dest${sub:+/$sub}"
+
+  if [ -e "$dest" ]; then
+    have="$(git -C "$dest" rev-parse HEAD 2>/dev/null)"
+    if [ "$have" = "$pin" ]; then
+      log "skill source $name already at $pin; skipped"
+    else
+      log "skill source $name is at '${have:-unknown}', not the pin '$pin'; skipped, NOT changed"
+    fi
+    [ -d "$src_dir" ] && add_skill_source "$src_dir"
+    return 0
+  fi
+  command -v git >/dev/null 2>&1 || { log "skill source $name: git not found; not cloned"; return 0; }
+
+  tmp="$dest.tmp.$$"
+  n=1
+  while [ "$n" -le "$ATTEMPTS" ]; do
+    rm -rf "$tmp"
+    if mkdir -p "$SKILL_SOURCES_DIR" && mkdir "$tmp" &&
+       GIT_TERMINAL_PROMPT=0 git -C "$tmp" init -q >>"$LOG" 2>&1 &&
+       GIT_TERMINAL_PROMPT=0 git -C "$tmp" remote add origin "https://github.com/$repo.git" >>"$LOG" 2>&1 &&
+       { [ -z "$sub" ] || GIT_TERMINAL_PROMPT=0 git -C "$tmp" sparse-checkout set --cone "$sub" >>"$LOG" 2>&1; } &&
+       GIT_TERMINAL_PROMPT=0 git -C "$tmp" fetch -q --depth 1 origin "$pin" >>"$LOG" 2>&1 &&
+       GIT_TERMINAL_PROMPT=0 git -C "$tmp" -c advice.detachedHead=false checkout -q FETCH_HEAD >>"$LOG" 2>&1 &&
+       [ "$(git -C "$tmp" rev-parse HEAD 2>/dev/null)" = "$pin" ] &&
+       mv "$tmp" "$dest" 2>>"$LOG"; then
+      log "skill source $name cloned from $repo at $pin (path: ${sub:-/}) on attempt $n"
+      add_skill_source "$src_dir"
+      return 0
+    fi
+    log "skill source $name attempt $n of $ATTEMPTS failed; see lines above"
+    rm -rf "$tmp"
+    [ "$n" -lt "$ATTEMPTS" ] && sleep 5
+    n=$((n + 1))
+  done
+  log "skill source $name FAILED to clone $repo at $pin after $ATTEMPTS attempts"
+}
+
+# Skill Hub keeps its config in $XDG_CONFIG_HOME/paseo-skill-hub/config.json
+# (default ~/.config/...) and re-reads it on each request. Written only when
+# absent, so a later edit in its UI survives a restart; a changed source list
+# here does not reach an existing config. It only lists sources: no link is
+# created until someone deploys.
 seed_skill_hub_config() {
   case "${XDG_CONFIG_HOME:-}" in /*) cfg_home="$XDG_CONFIG_HOME" ;; *) cfg_home="$HOME/.config" ;; esac
   cfg="$cfg_home/paseo-skill-hub/config.json"
@@ -185,16 +263,23 @@ seed_skill_hub_config() {
     log "skill-hub config exists ($cfg); left alone"
     return 0
   fi
+  list=""
+  while IFS= read -r src; do
+    [ -n "$src" ] || continue
+    list="${list:+$list, }\"$src\""
+  done <<EOF_SOURCES
+$skill_sources
+EOF_SOURCES
   tmp="$cfg.$$.tmp"
   if (umask 077; mkdir -p "$cfg_home/paseo-skill-hub" &&
       printf '%s\n' '{' '  "version": 2,' '  "values": {' \
-        '    "sources": ["~/.agentic-coding-playbook/skills"],' \
+        "    \"sources\": [$list]," \
         '    "targets": [' \
         '      { "id": "shared", "name": "", "path": "~/.agents/skills" },' \
         '      { "id": "claude", "name": "", "path": "~/.claude/skills" }' \
         '    ],' '    "language": "system"' '  }' '}' >"$tmp") 2>>"$LOG" &&
      mv "$tmp" "$cfg" 2>>"$LOG"; then
-    log "seeded skill-hub config with source ~/.agentic-coding-playbook/skills"
+    log "seeded skill-hub config with sources: $(printf '%s' "$skill_sources" | tr '\n' ' ')"
   else
     rm -f "$tmp" 2>/dev/null
     log "could not seed skill-hub config at $cfg"
@@ -239,7 +324,12 @@ install_plugin paseo-custom-title git:NightWatcher314/paseo-custom-title 0582c1e
 # Skill Hub v0.2.3 by LucasLan666666. Server code scans configured skill sources
 # (runs `git`) and creates or removes symlinks in ~/.agents/skills, ~/.claude/skills
 # and other target directories. Needs Paseo 0.17.4+. Its config is seeded just
-# before the install with the playbook's skills as its one source.
+# before the install with the sources above.
+add_skill_source "~/.agentic-coding-playbook/skills"
+# GSA-TTS/agentic-coding-patterns (CC0-1.0), .agents/skills only: 30 skills, 18 of them
+# one folder down (communications/, frontend/, meta/, outreach/). Pinned to the
+# default-branch head on 2026-12-16; Skill Hub deploys each as a flat link.
+clone_skill_source agentic-coding-patterns GSA-TTS/agentic-coding-patterns bd7ec3aa01baa18aec4cbe751018a22fa8fb74c9 .agents/skills
 seed_skill_hub_config
 install_plugin skill-hub git:LucasLan666666/paseo-skill-hub 0301645422dd3623969c9d55fcd1d36105443072
 

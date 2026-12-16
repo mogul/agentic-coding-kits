@@ -340,6 +340,21 @@ while IFS= read -r line; do
 done <<EOF_CALLS
 $calls
 EOF_CALLS
+# Every clone_skill_source call (Skill Hub sources cloned from GitHub) must be pinned to
+# a full commit SHA and name owner/repo; the function itself refuses anything else.
+clones="$(grep -E '^[[:space:]]*clone_skill_source[[:space:]]' "$PLUGINS_SH" | grep -vE 'clone_skill_source\(\)' || true)"
+while IFS= read -r line; do
+  [ -n "$line" ] || continue
+  # shellcheck disable=SC2086
+  set -- $line
+  printf '%s' "${3:-}" | grep -qE '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$' || { bad "clone_skill_source needs owner/repo: $line"; plug_bad=1; }
+  printf '%s' "${4:-}" | grep -qE '^[0-9a-f]{40}$' || { bad "clone_skill_source not pinned to a full commit SHA: $line"; plug_bad=1; }
+done <<EOF_CLONES
+$clones
+EOF_CLONES
+for needle in 'skill source $name REFUSED: needs a full lowercase commit SHA' '"${#pin}" -eq 40'; do
+  grep -qF -- "$needle" "$PLUGINS_SH" || { bad "clone_skill_source guard missing: $needle"; plug_bad=1; }
+done
 [ "$plug_bad" -eq 0 ] && ok "installer is mode 0755, wired to a background startup command, github.com (and registry.npmjs.org for npm sources) allow-listed, guarded at run time, and every plugin is pinned"
 
 info "3d2. gh stack installer is wired and pinned"
