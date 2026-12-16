@@ -101,7 +101,7 @@ each reported `running`. Agent Office needs real disk: the daemon clones the who
 490 MB on GitHub, 647 MB on disk), and on a nearly full sandbox disk its first run failed all three
 attempts with `No space left on device`. Allow roughly 1 GB free; after that the installer's rerun
 installed it and skipped the rest. The plugins and Skill Hub's config survived a sandbox stop and
-start. Plugin UI behavior is not verified.
+start. The operator opened the app and reported the plugin UIs (including the Skill Hub matrix, Tree Sidebar and Agent Office) looked right; that was a visual check, not a test of every feature.
 
 **Replacing the earlier set.** The kit used to install `quote-notes`, `skills` and
 `beautiful-chat` as well, and Mermaid at 0.5.0. The installer only adds plugins, so a
