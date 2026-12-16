@@ -321,16 +321,21 @@ install_plugin better-paseo git:roundreddot/better-paseo 9840031dc056117aab7be56
 # (15 s timeout) to rename agents; no network or build commands. Needs Paseo 0.16.0+.
 install_plugin paseo-custom-title git:NightWatcher314/paseo-custom-title 0582c1e4439704d5f54bf07f6d0040156161b491
 
+# Skill Hub sources, listed in its config just below: the playbook's skills, and
+# a pinned clone of GSA-TTS/agentic-coding-patterns (CC0-1.0), .agents/skills only:
+# 30 skills, 18 of them one folder down (communications/, frontend/, meta/,
+# outreach/). Pinned to the default-branch head on 2026-12-16; Skill Hub deploys
+# each skill as a flat link, and only when selected.
+# The literal ~ is intended: Skill Hub expands it against the daemon user's home.
+# shellcheck disable=SC2088
+add_skill_source "~/.agentic-coding-playbook/skills"
+clone_skill_source agentic-coding-patterns GSA-TTS/agentic-coding-patterns bd7ec3aa01baa18aec4cbe751018a22fa8fb74c9 .agents/skills
+seed_skill_hub_config
+
 # Skill Hub v0.2.3 by LucasLan666666. Server code scans configured skill sources
 # (runs `git`) and creates or removes symlinks in ~/.agents/skills, ~/.claude/skills
 # and other target directories. Needs Paseo 0.17.4+. Its config is seeded just
-# before the install with the sources above.
-add_skill_source "~/.agentic-coding-playbook/skills"
-# GSA-TTS/agentic-coding-patterns (CC0-1.0), .agents/skills only: 30 skills, 18 of them
-# one folder down (communications/, frontend/, meta/, outreach/). Pinned to the
-# default-branch head on 2026-12-16; Skill Hub deploys each as a flat link.
-clone_skill_source agentic-coding-patterns GSA-TTS/agentic-coding-patterns bd7ec3aa01baa18aec4cbe751018a22fa8fb74c9 .agents/skills
-seed_skill_hub_config
+# before this install with the sources above.
 install_plugin skill-hub git:LucasLan666666/paseo-skill-hub 0301645422dd3623969c9d55fcd1d36105443072
 
 # Tree Sidebar v0.18.2 by NightWatcher314. Server code runs `git` for worktree
