@@ -393,7 +393,7 @@ ok "acq on PATH"
 # explicitly: an acq without the provider-credential surface cannot materialize
 # provider input, so a create attempt would fail for a reason unrelated to this
 # kit. Report SKIP, not a false FAIL.
-if ! acq --help 2>&1 | grep -q 'provider-credential'; then
+if ! grep -q 'provider-credential' < <(acq --help 2>&1); then
   skip "installed acq predates provider/agent decoupling (no provider-credential command)"
   skip "live verification is pending the unmerged acq PR 611; offline gate still authoritative"
   info "Summary"
@@ -403,7 +403,7 @@ if ! acq --help 2>&1 | grep -q 'provider-credential'; then
 fi
 ok "acq exposes provider-credential (decoupled provider input available)"
 
-if ! acq backend list 2>/dev/null | grep -q 'msb'; then
+if ! grep -q 'msb' < <(acq backend list 2>/dev/null); then
   bad "msb backend not detected"
   exit 1
 fi
@@ -465,9 +465,9 @@ fi
 
 info "10. Renderer produced models.json for the selected provider generation"
 models_json="$(in_sbx 'cat "$HOME/.pi/agent/models.json" 2>/dev/null')"
-if printf '%s' "$models_json" | grep -q '"opencode-go"' \
-    && printf '%s' "$models_json" | grep -q 'https://opencode.ai/inference/go/openai/v1' \
-    && printf '%s' "$models_json" | grep -q '"\$OPENCODE_GO_API_KEY"'; then
+if grep -q '"opencode-go"' <<<"$models_json" \
+    && grep -q 'https://opencode.ai/inference/go/openai/v1' <<<"$models_json" \
+    && grep -q '"\$OPENCODE_GO_API_KEY"' <<<"$models_json"; then
   ok "models.json carries the opencode-go provider, base URL, and env-var credential reference"
 else
   bad "models.json is missing the rendered opencode-go provider"
@@ -479,7 +479,7 @@ list_out="$(in_sbx 'pi --list-models 2>&1')"
 printf '%s\n' "$list_out" | sed 's/^/  | /'
 missing=0
 for model_id in glm-5.3-flash deepseek-v4-pro kimi-k3.1-pro; do
-  if printf '%s' "$list_out" | grep -q -- "$model_id"; then
+  if grep -q -- "$model_id" <<<"$list_out"; then
     ok "pi --list-models contains $model_id"
   else
     bad "pi --list-models does not contain $model_id"
