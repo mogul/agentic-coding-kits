@@ -60,30 +60,47 @@ not-found.
 **Causes and fixes:**
 
 - **Wrong protocol for the model.** This kit declares `openai-compatible` only
-  and catalogs only models served over `/openai/v1/chat/completions`. Grok, GPT,
-  Claude, Gemini, Qwen, MiniMax M3, and Muse Spark models are served over
-  Anthropic-, Google-, or OpenAI-Responses-shaped endpoints. They are not in this
+  and catalogs only models the live models endpoint publishes with
+  `api.chat-completions` support. Grok, GPT, Claude, Gemini, Qwen, MiniMax M3,
+  Muse Ember, and SubQ Savant are served over Anthropic Messages, Google
+  interactions, or OpenAI Responses endpoints. Decision models
+  use System One and embedding models use the Embeddings API. None are in this
   catalog. Use a provider kit that declares the matching protocol instead of
   forcing the id into this one.
 - **Model removed or renamed upstream.** Regenerate the catalog (below) and
   re-apply the kit. The list of Go models changes as upstream models are added
   and retired.
-- **Region restriction.** Some models are limited by region. See the DeepSeek
-  section below.
+- **Privacy or region restriction.** Some models need workspace privacy
+  settings. See the DeepSeek and LongCat section below.
 
-## `deepseek-v4-pro` is refused (the recommended primary)
+## `deepseek-v4-pro` or another restricted model is refused
 
 **Symptoms:** other models work, but the primary `deepseek-v4-pro` (or
-`deepseek-v4.1-flash`) returns an authorization or availability error.
+`deepseek-v4.1-flash`, `deepseek-v4.1-flash-fast`, or `longcat-2.5`) returns an
+authorization or availability error.
 
 **Cause:** OpenCode Go requires the workspace **Settings › Privacy › Regions**
-setting to include **Global** for DeepSeek V4.1 Flash and V4 Pro. Workspaces
-with only the default Europe/United States regions cannot use them.
+setting to include **Global** for DeepSeek V4.1 Flash 1214, DeepSeek V4.1
+Flash 1214 Fast, DeepSeek V4 Pro, and LongCat 2.5. Workspaces with only the
+default Europe/United States regions cannot use them.
 
 **Fix:** have a workspace owner or admin enable **Global** under Regions, then
 retry. This is a workspace setting, not something the kit or sandbox can change.
 DeepSeek models also have peak/off-peak pricing (the catalog records off-peak);
 cost estimates are not an error.
+
+## `beam-contributor` is refused
+
+**Symptoms:** the free Beam Contributor model returns an authorization or
+availability error.
+
+**Cause:** Beam Contributor trains on request data and is unavailable in the
+countries listed in the Go docs. The workspace **Settings › Privacy** setting
+**Allow paid endpoints that train on request data** must be turned on, and
+`iceman-contributor-free` also trains on request data.
+
+**Fix:** have a workspace owner or admin enable that privacy setting where
+policy permits it, and check the Go docs for current availability.
 
 ## Requests are throttled or stop mid-month (HTTP 429)
 
@@ -141,11 +158,13 @@ OpenAI-compatible allowlist".
 
 **Cause:** the snapshot is vendored. It only changes when the fixture is updated
 and the normalizer is re-run. The live `/v1/models` response is **not** a valid
-authoring input: it mixes protocols and carries more free, stealth, and legacy
-ids than this kit's allowlist.
+authoring input: it mixes protocols (chat completions, Responses, Messages,
+interactions, decision, embeddings) and can carry free, stealth, and legacy ids
+beyond this kit's allowlist.
 
-**Fix:** from the kit directory, curate `tests/fixtures/normalize-source.json`
-against the Go docs endpoint table and pricing, then:
+**Fix:** from the kit directory, confirm which ids carry an
+`api.chat-completions` block, curate `tests/fixtures/normalize-source.json`
+against the live endpoint, Go docs, and models.dev metadata, then:
 
 ```bash
 npm ci

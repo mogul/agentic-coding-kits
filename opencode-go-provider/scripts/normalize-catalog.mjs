@@ -10,15 +10,14 @@
 //
 //   { "object": "list", "data": [ { "id": "...", "object": "model", ... } ] }
 //
-// The LIVE endpoint returns ids only (plus object/created/owned_by) and includes
-// models served over OTHER protocols plus free/experimental/legacy ids. Pricing
-// and limits are published separately (https://opencode.ai/docs/go and
-// https://models.dev/api.json), so an authoring input is an annotated, curated
-// capture: each record MAY also carry `name`, `contextWindow`,
-// `maxOutputTokens`, and `cost` in the same field names the neutral schema uses.
-// This script copies those fields verbatim and drops the endpoint-envelope
-// fields (`object`, `created`, `owned_by`, `capturedAt`, `note`), which the
-// neutral v1 shape does not model.
+// The LIVE endpoint includes models served over OTHER protocols plus
+// decision/embedding/free ids. It now also publishes name, limits, and pricing,
+// which are cross-checked against https://opencode.ai/docs/console/go and
+// https://models.dev/api.json. An authoring input is still a curated capture: each
+// record MAY carry `name`, `contextWindow`, `maxOutputTokens`, and `cost` in the
+// same field names the neutral schema uses. This script copies those fields
+// verbatim and drops the endpoint-envelope fields (`object`, `created`,
+// `owned_by`, `capturedAt`, `note`), which the neutral v1 shape does not model.
 //
 // WARNING: never feed a raw `/v1/models` response to this tool. That response
 // mixes protocols this kit cannot route (Anthropic-, Google-, and
@@ -49,10 +48,11 @@
 // READ site if a future consumer needs per-token values.
 //
 // PEAK PRICING: the neutral v1 shape has no time-of-day tiering. DeepSeek
-// models publish peak and off-peak prices; this catalog records the OFF-PEAK
-// price in `cost` and documents the peak price in the README. Consumers cannot
-// express the peak window in this schema, so the lower, baseline price is the
-// only defensible single value.
+// models publish peak and off-peak prices (a 2x weekday multiplier in the live
+// endpoint); this catalog records the OFF-PEAK base price in `cost` and
+// documents the peak price in the README. Consumers cannot express the peak
+// window in this schema, so the lower, baseline price is the only defensible
+// single value.
 //
 // MUTABILITY: the shipped snapshot lands at an agent-owned path
 // (/home/agent/...). It is model METADATA only: no host, baseUrl, modelsUrl,
@@ -91,11 +91,10 @@ const MAX_MODELS = 500
 const RECOMMENDATION_ROLES = ["primary", "small", "compaction", "summary", "title"]
 const COST_KEYS = ["input", "output", "cacheRead", "cacheWrite"]
 
-// Single source of truth for protocol coverage. These are the ids OpenCode Go
-// serves over /openai/v1/chat/completions: the 18 entries in the docs endpoint
-// table, plus one active free/experimental alias (`iceman-contributor-free`)
-// that OpenCode's published model metadata identifies as OpenAI-compatible but
-// that is absent from that table. Deprecated aliases are intentionally excluded.
+// Single source of truth for protocol coverage. These are the 19 ids the live
+// OpenCode Go models endpoint publishes with an `api.chat-completions` block
+// (and `recommended_api: chat-completions`), so they route over
+// /openai/v1/chat/completions. Deprecated aliases are intentionally excluded.
 // Tests import this constant, so the fixture, the normalizer, and the shipped
 // snapshot cannot disagree about what "OpenAI-compatible" means.
 //
@@ -106,22 +105,22 @@ const COST_KEYS = ["input", "output", "cacheRead", "cacheWrite"]
 export const OPENAI_COMPATIBLE_MODEL_IDS = Object.freeze([
   "glm-5.3-flash",
   "glm-5.3",
-  "glm-5.2",
+  "glm-5.4",
   "kimi-k3.1-pro",
   "kimi-k3",
-  "kimi-k2.7-code",
-  "longcat-2.0",
+  "kimi-k3.2-flash",
+  "longcat-2.5",
   "deepseek-v4.1-flash",
+  "deepseek-v4.1-flash-fast",
   "deepseek-v4-pro",
   "mimo-v2.6-flash",
   "mimo-v2.6-pro",
-  "mimo-v2.5",
-  "mimo-v2.5-pro",
   "minimax-m3.1-flash",
-  "hy4-preview",
-  "hy3",
-  "step-5-preview",
-  "beam-free",
+  "minimax-m4",
+  "hy4",
+  "hy4-flash",
+  "step-5",
+  "beam-contributor",
   "iceman-contributor-free",
 ])
 

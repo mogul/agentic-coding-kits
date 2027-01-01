@@ -1,6 +1,6 @@
 # Decision: publish OpenCode Go as a harness-agnostic provider kit
 
-**Status:** accepted, kit status **Preview** (2026-10-25)
+**Status:** accepted, kit status **Preview** (2026-10-25; catalog refreshed 2027-01-01)
 
 ## Context
 
@@ -21,8 +21,9 @@ repository, so it cannot be the distribution point for a public provider.
 OpenCode Go is a good second provider: it is publicly documented, it is
 OpenAI-compatible, and it exposes a live models endpoint. It also has a wrinkle
 that makes the abstraction earn its keep: one service routes different models
-over four different wire protocols. A kit that quietly listed every Go model
-under `openai-compatible` would produce plausible-looking but broken routing.
+over chat completions, Responses, Messages, interactions, System One decision,
+and Embeddings endpoints. A kit that quietly listed every Go model under
+`openai-compatible` would produce plausible-looking but broken routing.
 
 ## Decision
 
@@ -40,21 +41,21 @@ in the kit README and `agentContext`.
    (`https://opencode.ai/inference/go/openai/v1`). The models URL stays on the
    same host (`https://opencode.ai/inference/go/v1/models`), satisfying the
    contract's SSRF cross-check.
-2. **The catalog contains only routable models.** The snapshot lists 19
-   OpenAI-compatible models: the 18 entries in the Go docs endpoint table that
-   use `/openai/v1/chat/completions` (17 paid models plus Beam Free), plus one
-   active free/experimental alias (`iceman-contributor-free`) that models.dev
-   publishes as OpenAI-compatible but that is absent from that table. Models
-   served over Anthropic Messages, Google Generative AI, or OpenAI Responses
-   endpoints are omitted, as are undocumented free ids belonging to other
-   providers and legacy ids. Five deprecated free/experimental aliases
-   (`step-5-preview-free`, `minimax-m3.1-flash-free`, `longcat-2.5-preview-free`,
-   `space-bunny`, `cat-jam-free`) are intentionally excluded: a deprecated alias
-   is not a supported target and may disappear or already be unavailable. The
-   normalizer enforces an explicit `OPENAI_COMPATIBLE_MODEL_IDS` allowlist
-   shared with the tests and fails on any unknown id, so a raw `/v1/models`
-   capture cannot be published by accident. Adding a protocol requires widening
-   `apiProtocol` and renderer support; it is not a catalog edit.
+2. **The catalog contains only routable models.** The snapshot lists the 19
+   ids the live models endpoint publishes with an `api.chat-completions` block
+   (`recommended_api: chat-completions`), 17 paid models plus two
+   free/experimental models (`beam-contributor` and
+   `iceman-contributor-free`). Models served over Responses, Messages,
+   interactions, System One decision, or Embeddings endpoints are omitted, as
+   are retired ids, undocumented free ids belonging to other providers, and
+   deprecated free/experimental aliases (`step-5-preview-free`,
+   `minimax-m3.1-flash-free`, `longcat-2.5-preview-free`, `space-bunny`,
+   `cat-jam-free`): a deprecated alias is not a supported target and may
+   disappear or already be unavailable. The normalizer enforces an explicit
+   `OPENAI_COMPATIBLE_MODEL_IDS` allowlist shared with the tests and fails on
+   any unknown id, so a raw `/v1/models` capture cannot be published by
+   accident. Adding a protocol requires widening `apiProtocol` and renderer
+   support; it is not a catalog edit.
 3. **No harness configuration.** The kit declares a network allow-list and one
    file drop. It writes no global config and names no harness. Harness kits
    remain the sole writers of their own configuration, which prevents competing
@@ -73,10 +74,11 @@ in the kit README and `agentContext`.
    Shipping the guest-visible duplicate is deliberate parity with the
    `usai-provider` reference kit.
 6. **Pricing is normalized to the schema's capabilities.** Costs are USD per 1M
-   tokens. DeepSeek's time-of-day pricing is recorded at the off-peak baseline
-   (the schema has no tiering) with the peak prices documented in the README.
-   `cacheWrite` is omitted where the service publishes no cache-write price,
-   rather than being encoded as zero.
+   tokens. DeepSeek's time-of-day pricing (a 2x weekday multiplier) is recorded
+   at the off-peak baseline (the schema has no tiering) with the peak prices
+   documented in the README. `cacheWrite` is omitted where the service publishes
+   no cache-write price; where the endpoint explicitly publishes `0` (LongCat
+   2.5), `0` is recorded faithfully.
 7. **The normalizer is a pure, host-side authoring tool.** `scripts/normalize-catalog.mjs`
    reads one curated endpoint capture and writes one neutral catalog. It makes
    no network calls. acq materializes it with the provider bundle and mounts
@@ -107,13 +109,16 @@ in the kit README and `agentContext`.
 - **Catalog every Go model under `openai-compatible`.** Rejected: it would
   advertise models that fail at runtime and hide a protocol mismatch behind a
   list that looks complete.
-- **Derive the catalog from the live `/v1/models` endpoint.** Rejected: that
-  endpoint mixes protocols and includes free, stealth, and legacy ids, and it
-  carries no pricing or limits. The normalizer accepts only curated captures and
-  rejects unknown ids.
+- **Derive the catalog from the live `/v1/models` endpoint.** Rejected: the
+  endpoint now publishes name, limits, and pricing, but it still mixes
+  protocols (including decision and embedding models) and can include free,
+  stealth, and legacy ids beyond this kit's allowlist. The normalizer accepts
+  only curated captures and rejects unknown ids.
 - **Fetch the models endpoint from inside the normalizer.** Rejected: it would
-  make an authoring tool network-dependent and non-hermetic, and it still could
-  not obtain pricing or limits (the endpoint returns ids only).
+  make an authoring tool network-dependent and non-hermetic, and the protocol
+  and curation decisions still belong in a reviewed fixture. The endpoint's
+  metadata is cross-checked against the Go docs and models.dev when the fixture
+  is refreshed.
 - **Hand-maintain the neutral snapshot.** Rejected: two sources of truth drift.
   The fixture is the authoring input; the snapshot is generated and drift-gated.
 - **Put provider facts in a guest-writable file.** Rejected for the same reason
@@ -128,8 +133,8 @@ in the kit README and `agentContext`.
 - A harness that speaks OpenAI-compatible chat completions and honors the
   session/user-agent expectations can consume OpenCode Go with no
   OpenCode-specific knowledge.
-- The catalog is honest about coverage: 19 OpenAI-compatible models (the 18
-  documented endpoint-table entries plus one active free/experimental alias),
+- The catalog is honest about coverage: the 19 ids the live endpoint publishes
+  with chat-completions support (17 paid plus two free/experimental models),
   matching the declared protocol.
 - Updating models is a fixture edit plus a regeneration and test run; adding an
   id that is not in the allowlist fails until it is deliberately reviewed.

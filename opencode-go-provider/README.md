@@ -54,68 +54,74 @@ credentials remain acq-managed.
 
 OpenCode Go routes different models over different wire protocols. This kit
 declares `openai-compatible` only, so the catalog contains **19
-OpenAI-compatible models**: the 18 entries in the Go docs endpoint table that use
-`https://opencode.ai/inference/go/openai/v1/chat/completions` (17 paid models
-plus Beam Free), plus one active free/experimental alias that OpenCode's
-published model metadata identifies as OpenAI-compatible but that is absent from
-that table:
+OpenAI-compatible models**: the 19 ids the live models endpoint currently
+advertises with an `api.chat-completions` block (and `recommended_api:
+chat-completions`), 17 paid models plus two free/experimental models:
 
 | Model | Model ID |
 | --- | --- |
 | GLM-5.3-Flash | `glm-5.3-flash` |
 | GLM-5.3 | `glm-5.3` |
-| GLM-5.2 | `glm-5.2` |
+| GLM-5.4 | `glm-5.4` |
 | Kimi K3.1 Pro | `kimi-k3.1-pro` |
 | Kimi K3 | `kimi-k3` |
-| Kimi K2.7 Code | `kimi-k2.7-code` |
-| LongCat-2.0 | `longcat-2.0` |
-| DeepSeek V4.1 Flash | `deepseek-v4.1-flash` |
+| Kimi K3.2 Flash | `kimi-k3.2-flash` |
+| LongCat-2.5 | `longcat-2.5` |
+| DeepSeek V4.1 Flash 1214 | `deepseek-v4.1-flash` |
+| DeepSeek V4.1 Flash 1214 Fast | `deepseek-v4.1-flash-fast` |
 | DeepSeek V4 Pro | `deepseek-v4-pro` |
 | MiMo-V2.6-Flash | `mimo-v2.6-flash` |
 | MiMo-V2.6-Pro | `mimo-v2.6-pro` |
-| MiMo-V2.5 | `mimo-v2.5` |
-| MiMo-V2.5-Pro | `mimo-v2.5-pro` |
 | MiniMax M3.1 Flash | `minimax-m3.1-flash` |
-| Hy4 preview | `hy4-preview` |
-| Hy3 | `hy3` |
-| Step 5 Preview | `step-5-preview` |
-| Beam Free | `beam-free` |
+| MiniMax M4 | `minimax-m4` |
+| Hy4 | `hy4` |
+| Hy4.1 flash | `hy4-flash` |
+| Step 5 | `step-5` |
+| Beam Contributor | `beam-contributor` |
 | Iceman Contributor Free | `iceman-contributor-free` |
 
-`iceman-contributor-free` is the only free/experimental alias included; it is
-currently marked active upstream. Five other aliases that models.dev marks
-deprecated are intentionally excluded (see below).
+`beam-contributor` and `iceman-contributor-free` are the two free/experimental
+entries currently published with chat-completions support. Beam Contributor
+replaced Beam Free in the 2027-01-01 refresh.
 
 `scripts/normalize-catalog.mjs` exports this list as
 `OPENAI_COMPATIBLE_MODEL_IDS`, the single source of truth shared by the
 normalizer and the tests. **Never feed a raw `/v1/models` response to the
-normalizer.** The live endpoint returned 38 ids on 2026-10-25, mixing protocols,
-free variants, stealth/experimental models, and legacy models. Any id outside
-the allowlist is a hard failure, so a raw capture cannot silently publish an
-unroutable model.
+normalizer.** The live endpoint returned 40 ids on 2027-01-01, mixing chat
+completions with OpenAI Responses, Anthropic Messages, Google interactions,
+System One decision, and embedding models, plus free/experimental and legacy
+ids. Any id outside the allowlist is a hard failure, so a raw capture cannot
+silently publish an unroutable model.
 
 Still-excluded ids, and why:
 
 - **Other protocols.** `grok-4.7`, `gpt-6-luna`, `gpt-5.6-luna`,
-  `muse-spark-1.2-contributor`, and `muse-spark-1.3-contributor` use the OpenAI
-  Responses API. `claude-haiku-5-5`, `minimax-m3`, `qwen3.8-max`, `qwen3.8-flash`,
-  and `qwen3.7-plus` use the Anthropic Messages API. `gemini-4-argon` uses the
-  Google Generative AI API. This kit cannot route them.
+  `muse-ember-1.1`, `subq-savant-1.4`, and `subq-savant-1.5` use the OpenAI
+  Responses API. `claude-haiku-5-5`, `minimax-m3`, `qwen3.8-max`,
+  `qwen3.8-flash`, `qwen3.7-plus`, and `qwen4-max` use the Anthropic Messages
+  API. `gemini-4-argon` uses Google's interactions API. Decision models
+  (`jev-1.14`, `jev-1.16`, `gemini-decision-1`, `gemini-decision-2`,
+  `gpt-6-luna-decision`) use System One, and embedding models
+  (`text-embedding-3-small`, `qwen3-embedding-8b`, `gemini-embedding-2`) use
+  the Embeddings API. This kit cannot route them.
+- **Retired models.** `glm-5.2`, `kimi-k2.7-code`, `longcat-2.0`,
+  `mimo-v2.5`, `mimo-v2.5-pro`, `hy4-preview`, `hy3`, `step-5-preview`, and
+  `beam-free` were removed from the live chat-completions set and replaced by
+  the nine new ids above.
 - **Deprecated free/experimental aliases.** `step-5-preview-free`,
   `minimax-m3.1-flash-free`, `longcat-2.5-preview-free`, `space-bunny`, and
   `cat-jam-free` are marked deprecated upstream. They are intentionally excluded
   even though models.dev still publishes them, because a deprecated alias is not
   a supported target and may disappear or already be unavailable.
-- **Other `-free` aliases.** Ids such as `glm-5.3-flash-free` and
-  `kimi-k2.5-free` belong to the separate `opencode` provider entry in
-  models.dev, not to OpenCode Go's OpenAI-compatible set, so they are not
+- **Other `-free` aliases.** Ids belonging to the separate `opencode` provider
+  entry in models.dev, rather than OpenCode Go's chat-completions set, are not
   included.
-- **Remaining stealth ids.** `omen-alpha`, `big-pickle`, and similar stealth
-  aliases are not in the documented table and are not published as
-  OpenAI-compatible Go models; they may appear or disappear without notice.
-- **Legacy / undocumented.** `glm-5.1`, `kimi-k2.6`, `minimax-m2.5`,
+- **Remaining stealth or undocumented ids.** Stealth aliases not returned with
+  chat-completions support by the live endpoint are excluded; they may appear or
+  disappear without notice.
+- **Legacy / undocumented.** Ids such as `glm-5.1`, `kimi-k2.6`, `minimax-m2.5`,
   `minimax-m2.7`, `qwen3.6-plus`, `qwen3.7-max`, and `grok-4.6` are older or
-  undocumented ids that the docs no longer list as current Go models.
+  undocumented ids that are not current OpenAI-compatible Go models.
 
 Adding a protocol requires widening `apiProtocol` and teaching the harness
 renderer a new protocol, not appending ids to the catalog.
@@ -130,10 +136,14 @@ A harness is only compatible if it also does what the service asks of clients:
   should send `x-opencode-session` explicitly.
 - **Non-generic user agent.** Identify the client with its own product token
   (for example `my-coding-agent/1.0`), not a generic SDK or HTTP-library name.
-- **Region settings for the recommended primary.** `deepseek-v4-pro` (and
-  `deepseek-v4.1-flash`) requires the workspace **Settings › Privacy › Regions**
-  setting to include **Global**. Without it, requests to those models are
-  refused. This is a workspace setting, not something the kit can set.
+- **Privacy and region settings.** `deepseek-v4-pro`, `deepseek-v4.1-flash`,
+  `deepseek-v4.1-flash-fast`, and `longcat-2.5` require the workspace
+  **Settings › Privacy › Regions** setting to include **Global**; without it,
+  requests to those models are refused. `beam-contributor` requires the
+  workspace setting **Allow paid endpoints that train on request data** to be
+  turned on and is unavailable in the countries listed in the Go docs.
+  `iceman-contributor-free` trains on request data. These are workspace
+  settings, not something the kit can set.
 - **Traffic shape.** The service is meant for typical coding-agent traffic;
   abuse or unusual traffic can be blocked.
 
@@ -142,34 +152,40 @@ behave poorly or be rejected.
 
 ## Pricing notes
 
-All `cost` values are **USD per 1M tokens**, the neutral schema's unit.
+All `cost` values are **USD per 1M tokens**, the neutral schema's unit. The live
+models endpoint now publishes pricing, limits, and display names; the fixture
+cross-checks them against the Go docs and models.dev.
 
 - **DeepSeek peak/off-peak.** The neutral catalog schema has no time-of-day
-  tiering. DeepSeek V4.1 Flash and V4 Pro publish peak and off-peak prices; this
-  catalog records the **off-peak** price as the baseline:
+  tiering. DeepSeek publishes weekday peak prices at twice the off-peak base;
+  this catalog records the **off-peak** price as the baseline:
 
   | Model | Off-peak (recorded) | Peak |
   | --- | --- | --- |
-  | DeepSeek V4.1 Flash | $0.15 / $0.60 / $0.003 | $0.30 / $1.20 / $0.006 |
+  | DeepSeek V4.1 Flash 1214 | $0.15 / $0.60 / $0.003 | $0.30 / $1.20 / $0.006 |
+  | DeepSeek V4.1 Flash 1214 Fast | $0.30 / $1.20 / $0.006 | $0.60 / $2.40 / $0.012 |
   | DeepSeek V4 Pro | $0.66 / $1.98 / $0.022 | $1.32 / $3.96 / $0.044 |
 
   (input / output / cached read). Peak hours are 01:00–04:00 and 06:00–10:00
   UTC, Monday–Friday; everything else, including weekends, is off-peak. A
   consumer that needs peak accounting must apply it itself.
-- **Cache write.** `cacheWrite` is present only where OpenCode Go publishes a
-  cache-write price (Kimi K3.1 Pro and Kimi K3). Elsewhere the docs show `-`,
-  so the field is omitted rather than encoded as a misleading `0`.
-- **Free and experimental models.** Beam Free and Iceman Contributor Free are
-  recorded as explicit `0` input/output/cache-read prices, not as a missing
+- **Cache write.** `cacheWrite` is recorded where the endpoint publishes a
+  cache-write price: Kimi K3.2 Flash, Kimi K3.1 Pro, and Kimi K3. LongCat-2.5
+  publishes an explicit `0` cache-write price, recorded as `0`. Elsewhere the
+  field is omitted rather than encoded as a misleading `0`.
+- **Free and experimental models.** Beam Contributor and Iceman Contributor Free
+  are recorded as explicit `0` input/output/cache-read prices, not as a missing
   `cost`. Deprecated free/experimental aliases are not included; see the
   exclusion list above.
 - Prices and model availability change upstream. See
-  [opencode.ai/docs/go](https://opencode.ai/docs/go) for the current table and
+  [opencode.ai/docs/console/go](https://opencode.ai/docs/console/go) for the
+  current table, the live models endpoint at
+  `https://opencode.ai/inference/go/v1/models`, and
   [models.dev](https://models.dev/api.json) for provider-scoped metadata.
 
 Recommendations are advisory: `primary` = `deepseek-v4-pro` (region permitting —
-see the caveat above), `small` = `glm-5.3-flash`. Downstream kits make the final
-role selection.
+see the caveat above), `small` = `glm-5.3-flash`. Both remain in the refreshed
+allowlist. Downstream kits make the final role selection.
 
 ## Status and create-time materialization
 
@@ -251,8 +267,9 @@ This repository contains no secrets.
 ## Catalog updates
 
 `tests/fixtures/normalize-source.json` is an offline, curated capture of the
-OpenAI-compatible models above, annotated with display name, limits, and pricing
-from the Go docs. `scripts/normalize-catalog.mjs` reshapes it into
+OpenAI-compatible models above, carrying display name, limits, and pricing from
+the live models endpoint cross-checked against the Go docs and models.dev.
+`scripts/normalize-catalog.mjs` reshapes it into
 `acq-neutral-model-catalog/v1` with no network access:
 
 ```bash
@@ -261,10 +278,11 @@ npm run sync:opencode-go-models   # rewrites files/home/opencode-go/model-catalo
 npm test                          # fails if the shipped snapshot has drifted
 ```
 
-To refresh from upstream: fetch the models endpoint and the docs pricing table,
-update the fixture, regenerate the snapshot, run the tests, and review the diff.
-Do not hand-edit the snapshot — it is generated. Do not feed the raw endpoint
-response to the normalizer; curate it first.
+To refresh from upstream: fetch the live models endpoint plus the Go docs and
+models.dev metadata, confirm which ids expose chat completions, update the
+allowlist and fixture, regenerate the snapshot, run the tests, and review the
+diff. Do not hand-edit the snapshot — it is generated. Do not feed the raw
+endpoint response to the normalizer; curate it first.
 
 ## Validation
 
