@@ -19,7 +19,7 @@ from pathlib import Path
 
 KIT = Path(__file__).resolve().parents[1]
 UPSTREAM = "cathrynlavery/diagram-design"
-PIN = "f2496acbde9f45ccb55c24d4f75210c8a1355df8"
+PIN = "d11bed3ec1e1da14d7c35999b493090a4f28f69a"
 PREFIX = "skills/diagram-design/"
 PAYLOAD = "files/home/.agents/skills/diagram-design/"
 LICENSE = "files/home/.agents/licenses/diagram-design-LICENSE"
@@ -43,6 +43,7 @@ TEMPLATES = {
 REFERENCE_NAMES = {
     "animation",
     "doctor",
+    "drawing-checklist",
     "export",
     "export-registry",
     "import-drawio",
@@ -55,6 +56,7 @@ REFERENCE_NAMES = {
     "profiles",
     "semantic-patterns",
     "style-guide",
+    "visual-type-guide",
     "primitives-core",
     "primitive-annotation",
     "primitive-icons",
@@ -73,10 +75,12 @@ TYPE_NAMES = {
     "dp-integration",
     "dp-security-matrix",
     "er",
+    "event-modeling",
     "exploded",
     "fishbone",
     "flowchart",
     "gantt",
+    "git-graph",
     "heatmap",
     "high-level",
     "it-state",
@@ -88,31 +92,44 @@ TYPE_NAMES = {
     "medallion",
     "nested",
     "org-chart",
+    "packet-structure",
     "polar",
+    "procedure-chart",
     "process",
     "pyramid",
     "quadrant",
     "radar",
+    "requirement-traceability",
     "sankey",
+    "sbgn",
     "scatter",
+    "schedule-network",
     "sequence",
     "service-blueprint",
     "state",
+    "steps",
     "story-map",
     "swimlane",
     "timeline",
     "tree",
     "treemap",
     "uml-class",
+    "unit-grid",
     "venn",
     "wardley",
     "waterfall",
+}
+PRESETS = {
+    "references/presets/blueprint.md",
+    "references/presets/graphite.md",
+    "references/presets/mono-print.md",
 }
 SELECTED_SOURCE_PATHS = (
     {"SKILL.md"}
     | TEMPLATES
     | {f"references/{name}.md" for name in REFERENCE_NAMES}
     | {f"references/type-{name}.md" for name in TYPE_NAMES}
+    | PRESETS
     | {
         f"scripts/{name}.py"
         for name in [
@@ -121,6 +138,7 @@ SELECTED_SOURCE_PATHS = (
             "mermaid_extract",
             "plantuml_extract",
             "verify_geometry",
+            "verify_problem_investigation",
             "export_svg",
             "self_check",
         ]
@@ -168,6 +186,7 @@ def adapt_skill(text: str) -> str:
             "To apply a brand, follow the project-local flow in [references/onboarding.md](references/onboarding.md).",
         )
         text = text.replace("scripts/self_check.py <file>", "scripts/self_check.py --offline <file>")
+        text = text.replace("with interactive maps, ", "")
         text = re.sub(
             r"From a repository checkout, also run .*?self-check\.",
             "The human may manually inspect print/static states; omitted upstream browser checks are unavailable.",
@@ -187,9 +206,64 @@ def adapt_skill(text: str) -> str:
             "When the user asks for offline output, system fonts, or no Google Fonts, follow",
             "Always use system fonts and follow",
         )
+        text = re.sub(
+            r"\*\*Two script locations\.\*\*.*?Run them from the installed skill directory\.",
+            "**Packaged helpers.** The offline helpers in this adapted skill's `scripts/` directory are "
+            "`self_check.py`, `verify_geometry.py`, `verify_problem_investigation.py`, `drawio_extract.py`, "
+            "`mermaid_extract.py`, `excalidraw_extract.py`, `plantuml_extract.py`, and the guarded "
+            "`export_diagram.py`. Upstream browser, PDF, MCP and issue-reporting helpers are not shipped. "
+            "Run them from the installed skill directory.",
+            text,
+            flags=re.S,
+        )
+        text = re.sub(
+            r"\*\*Interactive document\*\*.*?remain readable\.",
+            "**Interactive document.** Interactive exploration is not shipped in this adapted kit: "
+            "`template-explore.html` and its controller are omitted. Build static or motion documents "
+            "from the supplied templates only.",
+            text,
+            flags=re.S,
+        )
+        text = text.replace(", or `assets/template-explore.html` for an interactive document", "")
         text = text.replace(
-            "Run the packaged helpers `scripts/export_svg.py` and `scripts/export_png.py`;",
-            "Run only the guarded `scripts/export_diagram.py` entry point;",
+            "Static by default; one pinned inline controller for requested motion or connection exploration",
+            "Static by default; one pinned inline controller for requested motion",
+        )
+        text = re.sub(
+            r"5\. Check, then fix from the messages\..*?You do not need the picture for this step\.",
+            "5. Check, then fix from the messages. From this skill's directory, run "
+            "`python3 scripts/self_check.py --offline <file>` and `python3 scripts/verify_geometry.py <file>`. "
+            "Apply each fix to the source box, its text and its connectors, then run both again until they "
+            "report nothing.",
+            text,
+            flags=re.S,
+        )
+        text = re.sub(
+            r"6\. Render and look\..*?in your report\.",
+            "6. Check layout by hand if needed. Upstream PNG preview is unavailable in this kit. "
+            "The human may inspect geometry and layout manually in their own browser; this agent does not "
+            "open a browser or capture preview images. If no human inspection occurs, write "
+            '"automated checks passed; not visually reviewed" in your report.',
+            text,
+            flags=re.S,
+        )
+        text = re.sub(
+            r"### Exporting to PNG / SVG / PDF\n\n.*?stays in a temporary folder\.",
+            "### Exporting to SVG / PNG\n\n"
+            "When the user asks to export, save, rasterize, or convert a generated diagram to `.svg` or `.png`, "
+            "load [`references/export.md`](references/export.md) and follow the local guarded procedure. "
+            "Upstream PDF, preview, MCP and issue-reporting helpers are not shipped. Export is **manual** — "
+            "never produce export files unprompted.",
+            text,
+            flags=re.S,
+        )
+        text = re.sub(
+            r"\n---\n\n## 13\. Reporting a Problem With the Skill\n\n.*",
+            "\n---\n\n## 13. Reporting a Problem With the Skill\n\n"
+            "Issue reporting is not shipped in this adapted kit; keep any notes local and do not fetch or "
+            "run upstream reporting tools.\n",
+            text,
+            flags=re.S,
         )
     return text
 
@@ -200,6 +274,11 @@ def adapt_style_guide(text: str) -> str:
             "Noto Serif ships in the font link above, upright and italic, "
             "so an italic callout in Cyrillic takes the same stack.",
             "Noto Serif is not bundled; use an already provisioned local face or system serif fallback.",
+        )
+        text = re.sub(
+            r"Noto Serif ships in the font link above[^\n]*",
+            "Noto Serif is not bundled or fetched; use an already provisioned local face or system serif fallback.",
+            text,
         )
         text = text.replace("Font source: `web`", "Font source: `system`")
         text = text.replace("| `web` (default) |", "| `web` (upstream only; disabled in this kit) |")
@@ -212,6 +291,14 @@ def adapt_style_guide(text: str) -> str:
             "For custom skins, use approved project-local token overrides; keep this reference unchanged.",
         )
         text = text.replace("To generate your own from a website URL, see", "For manually supplied local tokens, see")
+        text = text.replace(
+            "**The single source of truth for colors, typography, and tokens.**",
+            "**Default token reference.**",
+        )
+        text = text.replace(
+            "**Single source of truth. Change this file to reskin every diagram.**",
+            "**Default token reference. Keep installed files unchanged; use an approved project-local override.**",
+        )
         text = re.sub(
             r"The render linter's default run.*?system-font mode\.",
             "This kit has static checks and guarded SVG execution tests; "
@@ -219,24 +306,40 @@ def adapt_style_guide(text: str) -> str:
             text,
         )
         text = re.sub(
-            r"Both Noto faces ship in the font link above.*?resolve\.",
+            r"Both Noto faces ship in the font link above[^\n]*",
             "Noto faces are not bundled or fetched. Use provisioned local or system fallback faces; "
             "rendering metrics may differ.",
             text,
         )
         text = re.sub(
-            r"Both Noto TC faces ship in the font link above.*?(?:browser\.|resolve\.|faces\.)",
+            r"Both Noto TC faces ship in the font link above[^\n]*",
             "Noto TC faces are not bundled or fetched; use local system fallback and request human visual review.",
             text,
+        )
+        text = re.sub(
+            r"Use `system` when the user asks for offline output, system fonts, or no Google Fonts, "
+            r"or when this line says `system`\. In `system` mode:",
+            "Always use `system` in this kit. In `system` mode:",
+            text,
+        )
+        text = re.sub(
+            r"The shared template link deliberately omits.*?right after the shared font link:",
+            "External font links are omitted in this kit. Keep the Simplified stack and rely on provisioned "
+            "local or system fallback faces:",
+            text,
+            flags=re.S,
+        )
+        text = re.sub(
+            r"With the opt-in link present.*?then generic `sans-serif`\.",
+            "External font loaders are removed in this kit; the stack falls through to provisioned local "
+            "or system fallback faces.",
+            text,
+            flags=re.S,
         )
         text = re.sub(
             r"<link\b[^>]*fonts\.googleapis\.com[^>]*>",
             "<!-- External font loader omitted: system fonts only. -->",
             text,
-        )
-        text = text.replace(
-            "**Single source of truth. Change this file to reskin every diagram.**",
-            "**Default token reference. Keep installed files unchanged; use an approved project-local override.**",
         )
         text = text.replace(
             "install Instrument Serif, Geist, and Geist Mono locally "
@@ -287,12 +390,39 @@ def adapt_animation(text: str) -> str:
     return text
 
 
+def adapt_output_spec(text: str) -> str:
+    if text:
+        text = text.replace(
+            "| `pdf` | `.pdf` vector document (`export_pdf.py`) | crisp vector paths, selectable text, "
+            "dark/light background | live animation controls |",
+            "| `pdf` | not supported in this adapted kit | — | use guarded SVG or PNG export |",
+        )
+        text = text.replace(
+            "header, diagram, summary cards, footer, live fonts",
+            "header, diagram, summary cards, footer, system fonts",
+        )
+    return text
+
+
 def adapt(rel: str, text: str, selected_paths: set[str]) -> str:
     transformer = {
         "SKILL.md": adapt_skill,
         "references/style-guide.md": adapt_style_guide,
         "references/animation.md": adapt_animation,
+        "references/output-spec.md": adapt_output_spec,
     }.get(rel)
+    if rel in PRESETS:
+        text = adapt_style_guide(text)
+        # Presets live one directory deeper; resolve their reference mentions there.
+        text = text.replace("references/onboarding.md", "../onboarding.md")
+        text = text.replace("references/primitive-terminal.md", "../primitive-terminal.md")
+        text = text.replace("references/profiles.md", "../profiles.md")
+        text = text.replace("references/primitive-annotation.md", "../primitive-annotation.md")
+        text = text.replace("](onboarding.md", "](../onboarding.md")
+        text = text.replace("](profiles.md", "](../profiles.md")
+        text = text.replace("](style-guide.md", "](../style-guide.md")
+        text = text.replace("](primitive-", "](../primitive-")
+        text = text.replace("](type-", "](../type-")
     if transformer:
         text = transformer(text)
     if rel.endswith(".md"):
@@ -300,11 +430,30 @@ def adapt(rel: str, text: str, selected_paths: set[str]) -> str:
             "The only external stylesheet allowed is Google Fonts.",
             "No external stylesheet is allowed in this offline kit.",
         )
+        text = text.replace("scripts/self_check.py <file>", "scripts/self_check.py --offline <file>")
+        text = text.replace("SVG, PNG and PDF exports", "SVG and PNG exports")
+        pattern = (
+            r"python3 (?:<repo-root>/)?scripts/(verify-[A-Za-z0-9_-]+|"
+            r"test-verify-[A-Za-z0-9_-]+|lint-[A-Za-z0-9_-]+|"
+            r"build-[A-Za-z0-9_-]+)\.py[^\n`]*"
+        )
         text = re.sub(
-            r"python3 scripts/(verify-[A-Za-z0-9_-]+|test-verify-[A-Za-z0-9_-]+|lint-[A-Za-z0-9_-]+)\.py[^\n`]*",
-            "Upstream maintainer check unavailable in this kit; use packaged offline self_check.py",
+            pattern,
+            "omitted upstream maintainer check (not shipped)",
             text,
         )
+        text = text.replace(
+            "From a repository checkout, also run `Upstream maintainer check unavailable in this kit; "
+            "use packaged offline self_check.py` plus the skin linter; from an installed skill, manually check "
+            "print and static-query states on top of the self-check.",
+            "From an installed skill, manually check print and static-query states on top of the self-check; "
+            "omitted upstream maintainer checks are unavailable.",
+        )
+        text = text.replace(
+            "that `scripts/verify-exploded.py` checks against its geometry",
+            "that the omitted upstream exploded checker measures against its geometry",
+        )
+        text = text.replace(" — both ship in the repository's `scripts/`, not in the installed skill.", ".")
     if rel == "scripts/export_svg.py":
         # The implementation is deliberately internal. Its CLI would bypass the
         # guard, so refuse direct execution and let the guard call the function.
@@ -346,8 +495,10 @@ def build(source: Path | None) -> dict[str, bytes]:
         raise ValueError("Git tree is truncated")
     entries = {e["path"]: e for e in tree["tree"] if e["type"] == "blob"}
     paths = sorted(p[len(PREFIX) :] for p in entries if p.startswith(PREFIX) and selected(p[len(PREFIX) :]))
-    if len(paths) != 77:
-        raise ValueError(f"selected inventory changed: expected 77, found {len(paths)}")
+    if set(paths) != SELECTED_SOURCE_PATHS:
+        missing = sorted(SELECTED_SOURCE_PATHS - set(paths))
+        extra = sorted(set(paths) - SELECTED_SOURCE_PATHS)
+        raise ValueError(f"selected inventory changed: missing={missing}, extra={extra}")
     local = KIT / "vendor/diagram-design-local"
     local_paths = {p.relative_to(local).as_posix() for p in local.rglob("*") if p.is_file()}
     installed_paths = (
@@ -390,7 +541,7 @@ def build(source: Path | None) -> dict[str, bytes]:
     lock = {
         "upstream": UPSTREAM,
         "ref": PIN,
-        "upstreamVersion": "2.6.153",
+        "upstreamVersion": "2.6.308",
         "license": "MIT",
         "thirdParty": [
             {
@@ -405,13 +556,13 @@ def build(source: Path | None) -> dict[str, bytes]:
             "Offline/system fonts",
             "Project-local branding",
             "Guarded export only",
-            "No galleries, logos, fonts, examples or maintainer tooling",
+            "No galleries, logos, fonts, examples, interactive, PDF, MCP or reporting helpers, or maintainer tooling",
             "Pinned source links for omitted references",
         ],
         "files": {p: digest(data) for p, data in sorted(output.items())},
     }
     output[LOCK] = (json.dumps(lock, indent=2, sort_keys=True) + "\n").encode()
-    spec = (KIT / "spec.yaml").read_text()
+    spec = (KIT / "spec.yaml").read_text(encoding="utf-8")
     block = "\n".join(
         [
             BEGIN,
@@ -441,7 +592,7 @@ def main() -> int:
     args = parser.parse_args()
     try:
         output = build(args.source_dir)
-        old = json.loads((KIT / LOCK).read_text())["files"] if (KIT / LOCK).exists() else {}
+        old = json.loads((KIT / LOCK).read_text(encoding="utf-8"))["files"] if (KIT / LOCK).exists() else {}
         stale = set(old) - set(output)
         if stale:
             raise ValueError(f"explicit removal review needed for stale payload files: {sorted(stale)}")

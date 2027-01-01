@@ -30,7 +30,7 @@ Absolute IR geometry resolves relative child vertices using their parent width/h
 
 Cells hidden in draw.io (`visible="0"` on a cell, a group, or a layer) are not part of the diagram: the extractor skips them together with everything parented beneath them, so hidden drafts never reach the digest or the IR.
 
-HTML in a label is flattened (`<b>`, `<div>`, `<br>`, comments). Angle brackets that are not those tags stay, so `List<String>` and `a < b > c` reach the digest as written.
+HTML in a label is flattened (`<b>`, `<div>`, `<br>`, comments), and block elements such as `<div>`, `<p>` and `<li>` start and end a line, so `API<div>Gateway</div>` reads as two lines. The Edges table names an endpoint by its first line, or by the full label when another node starts with the same line. Angle brackets that are not those tags stay, so `List<String>` and `a < b > c` reach the digest as written.
 
 Each import is limited to 100 direct `<diagram>` pages and 10,000 direct children under a page's `<root>`. The extractor exits with `page limit exceeded (max 100)` or `page N: cell limit exceeded (max 10000)`, respectively. If either limit is reached, split the source into smaller draw.io files and retry.
 
@@ -128,7 +128,7 @@ Fresh layout on the 4px grid, per the type reference and SKILL.md §6–§7. Exp
 
 ## Worked example
 
-[`assets/example-import-drawio.html`](https://github.com/cathrynlavery/diagram-design/blob/f2496acbde9f45ccb55c24d4f75210c8a1355df8/skills/diagram-design/assets/example-import-drawio.html) is the output of this procedure run on `scripts/fixtures/sample-architecture.drawio` (12 nodes, 8 edges, 2 container groups) at `format=html`, `size=doc-inline`, `detail=balanced`, `audience=mixed`.
+[`assets/example-import-drawio.html`](https://github.com/cathrynlavery/diagram-design/blob/d11bed3ec1e1da14d7c35999b493090a4f28f69a/skills/diagram-design/assets/example-import-drawio.html) is the output of this procedure run on `scripts/fixtures/sample-architecture.drawio` (12 nodes, 8 edges, 2 container groups) at `format=html`, `size=doc-inline`, `detail=balanced`, `audience=mixed`.
 
 What the run decided, and why:
 

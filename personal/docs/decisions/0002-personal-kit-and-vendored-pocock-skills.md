@@ -105,3 +105,14 @@ author also wants the engineering skills from
   ask, as upstream describes.
 - Upstream says it does not take skill contributions; changes to these files
   belong in this repository's script, not in the copies.
+
+## Update 2026-12-31: Pocock skills at 558baad
+
+The vendored pin moved from `4ae2317ddb22b046e26455e4f9c9b3aaaf62212d` to
+`558baad362af1352fb24c7998d758ba15ed8d581`. Upstream's promoted set and plugin
+manifest version 1.3.2 are unchanged, and the rename token counts still match.
+The refresh updates skill prose and links, including `wizard/template.sh`, and
+drops `teach/GLOSSARY-FORMAT.md` because upstream deleted it; the generator
+removed the stale copy and kept all other files byte-identical to the new pin.
+The shipped layout is now 27 skills and 79 files (the licence included). New
+`in-progress/` and `misc/` changes remain unshipped.

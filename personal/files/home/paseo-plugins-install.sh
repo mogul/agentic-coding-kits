@@ -310,16 +310,19 @@ install_plugin lobby git:linhmh8/agent-lobby 411692e3b61dcd5d4c182279769e6e4d077
 # network or build commands. Needs Paseo 0.17.3+.
 install_plugin a2ui git:JoeHutchinson/paseo-a2ui 82f3a2be3f3323ab701bb192ea002c7c64cbdda0
 
-# Better Paseo v1.9.0 by roundreddot. Its manifest runs `npm ci --omit=dev
+# Better Paseo v1.12.0 by roundreddot. Its manifest runs `npm ci --omit=dev
 # --ignore-scripts` and `node scripts/build-client.mjs --install` at install, from a
-# lockfile whose packages all resolve from registry.npmjs.org. Its optional
-# translation and link-title features make outbound requests only when enabled and
-# only to hosts the sandbox allow-list permits. Needs Paseo 0.17.0+.
-install_plugin better-paseo git:roundreddot/better-paseo 9840031dc056117aab7be56f9602324e66cf1fcd
+# lockfile whose packages all resolve from registry.npmjs.org. Its server reads under
+# the home directory, writes small state files, and can open editors. Link-title
+# hover fetches and update/agent-version checks contact external hosts (checks are on
+# by default); translation runs only on request, and Google site icons are off by
+# default. The sandbox allow-list blocks hosts outside its list. Needs Paseo 0.20.0+.
+install_plugin better-paseo git:roundreddot/better-paseo f0475c80e9918bf095b92a8501732637e4d2f514
 
 # Custom Title v0.3.0 by NightWatcher314. Server code runs the local `paseo` CLI
-# (15 s timeout) to rename agents; no network or build commands. Needs Paseo 0.16.0+.
-install_plugin paseo-custom-title git:NightWatcher314/paseo-custom-title 0582c1e4439704d5f54bf07f6d0040156161b491
+# (15 s timeout) to rename agents and optionally rename the active Tab; no network
+# or build commands. Needs Paseo 0.16.0+.
+install_plugin paseo-custom-title git:NightWatcher314/paseo-custom-title 6bf05d526ef00d0c9f7d0d493473d8937f0b76b7
 
 # Skill Hub sources, listed in its config just below: the playbook's skills, and
 # a pinned clone of GSA-TTS/agentic-coding-patterns (CC0-1.0), .agents/skills only:
@@ -338,9 +341,10 @@ seed_skill_hub_config
 # before this install with the sources above.
 install_plugin skill-hub git:LucasLan666666/paseo-skill-hub 0301645422dd3623969c9d55fcd1d36105443072
 
-# Tree Sidebar v0.18.2 by NightWatcher314. Server code runs `git` for worktree
-# lookups and opens a local WebSocket to the daemon; no build commands or external
-# network. Needs Paseo 0.21.0+.
-install_plugin tree-sidebar git:NightWatcher314/paseo-tree-sidebar 72bb990704ac5e3b0668869ae9439228455a3a77
+# Tree Sidebar v0.23.0 by NightWatcher314. Server code runs `git` for worktree
+# lookups, reads local Claude Code output when the task panel is open, and opens a
+# local WebSocket to the daemon; no build commands or external network. Needs
+# Paseo 0.21.0+.
+install_plugin tree-sidebar git:NightWatcher314/paseo-tree-sidebar 0000bc3f666e73187663d69f03bd421bc702495a
 
 exit 0

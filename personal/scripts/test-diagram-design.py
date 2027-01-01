@@ -216,6 +216,12 @@ class PolicyTests(unittest.TestCase):
             "external except Google Fonts",
             "Browse the gallery",
             "python3 <repo-root>/scripts/verify-motion.py",
+            "assets/template-explore.html",
+            "scripts/export_png.py",
+            "scripts/export_pdf.py",
+            "scripts/report_issue.py",
+            "scripts/mcp_server.py",
+            "scripts/self_check.py <file>",
         ]:
             self.assertNotIn(stale, skill)
         style = (SKILL / "references/style-guide.md").read_text()
@@ -229,6 +235,18 @@ class PolicyTests(unittest.TestCase):
         self.assertNotIn(
             "only external stylesheet allowed is Google Fonts", (SKILL / "references/type-polar.md").read_text()
         )
+
+    def test_offline_self_check_templates(self):
+        for template in sorted((SKILL / "assets").glob("template*.html")):
+            with self.subTest(template=template.name):
+                result = subprocess.run(  # noqa: S603 -- fixed installed helper and shipped templates
+                    [sys.executable, str(SKILL / "scripts/self_check.py"), "--offline", str(template)],
+                    capture_output=True,
+                    text=True,
+                    timeout=30,
+                )
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertIn("OK ", result.stdout)
 
     def test_browser_release_gate_closed(self):
         self.assertFalse(guard.BROWSER_EXPORT_VALIDATED)
@@ -260,11 +278,11 @@ class PolicyTests(unittest.TestCase):
         import hashlib
 
         lock = json.loads((KIT / "vendor/diagram-design.json").read_text())
-        self.assertEqual(lock["ref"], "f2496acbde9f45ccb55c24d4f75210c8a1355df8")
+        self.assertEqual(lock["ref"], "d11bed3ec1e1da14d7c35999b493090a4f28f69a")
         for rel, digest in lock["files"].items():
             self.assertEqual(hashlib.sha256((KIT / rel).read_bytes()).hexdigest(), digest, rel)
         assert_inventory(KIT, set(lock["files"]))
-        self.assertEqual(len(lock["sourceSha256"]), 78)
+        self.assertEqual(len(lock["sourceSha256"]), 93)
         self.assertEqual(
             lock["thirdParty"][0]["licenseSha256"], lock["files"]["files/home/.agents/licenses/diagram-design-LICENSE"]
         )

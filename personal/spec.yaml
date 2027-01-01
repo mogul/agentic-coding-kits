@@ -281,9 +281,6 @@ files:
   - path: /home/agent/.agents/skills/tdd/tests.md
     mode: "0644"
     source: files/home/.agents/skills/tdd/tests.md
-  - path: /home/agent/.agents/skills/teach/GLOSSARY-FORMAT.md
-    mode: "0644"
-    source: files/home/.agents/skills/teach/GLOSSARY-FORMAT.md
   - path: /home/agent/.agents/skills/teach/LEARNING-RECORD-FORMAT.md
     mode: "0644"
     source: files/home/.agents/skills/teach/LEARNING-RECORD-FORMAT.md
@@ -389,6 +386,9 @@ files:
   - path: /home/agent/.agents/skills/diagram-design/references/doctor.md
     mode: "0644"
     source: files/home/.agents/skills/diagram-design/references/doctor.md
+  - path: /home/agent/.agents/skills/diagram-design/references/drawing-checklist.md
+    mode: "0644"
+    source: files/home/.agents/skills/diagram-design/references/drawing-checklist.md
   - path: /home/agent/.agents/skills/diagram-design/references/export-registry.md
     mode: "0644"
     source: files/home/.agents/skills/diagram-design/references/export-registry.md
@@ -419,6 +419,15 @@ files:
   - path: /home/agent/.agents/skills/diagram-design/references/output-spec.md
     mode: "0644"
     source: files/home/.agents/skills/diagram-design/references/output-spec.md
+  - path: /home/agent/.agents/skills/diagram-design/references/presets/blueprint.md
+    mode: "0644"
+    source: files/home/.agents/skills/diagram-design/references/presets/blueprint.md
+  - path: /home/agent/.agents/skills/diagram-design/references/presets/graphite.md
+    mode: "0644"
+    source: files/home/.agents/skills/diagram-design/references/presets/graphite.md
+  - path: /home/agent/.agents/skills/diagram-design/references/presets/mono-print.md
+    mode: "0644"
+    source: files/home/.agents/skills/diagram-design/references/presets/mono-print.md
   - path: /home/agent/.agents/skills/diagram-design/references/primitive-annotation.md
     mode: "0644"
     source: files/home/.agents/skills/diagram-design/references/primitive-annotation.md
@@ -476,6 +485,9 @@ files:
   - path: /home/agent/.agents/skills/diagram-design/references/type-er.md
     mode: "0644"
     source: files/home/.agents/skills/diagram-design/references/type-er.md
+  - path: /home/agent/.agents/skills/diagram-design/references/type-event-modeling.md
+    mode: "0644"
+    source: files/home/.agents/skills/diagram-design/references/type-event-modeling.md
   - path: /home/agent/.agents/skills/diagram-design/references/type-exploded.md
     mode: "0644"
     source: files/home/.agents/skills/diagram-design/references/type-exploded.md
@@ -488,6 +500,9 @@ files:
   - path: /home/agent/.agents/skills/diagram-design/references/type-gantt.md
     mode: "0644"
     source: files/home/.agents/skills/diagram-design/references/type-gantt.md
+  - path: /home/agent/.agents/skills/diagram-design/references/type-git-graph.md
+    mode: "0644"
+    source: files/home/.agents/skills/diagram-design/references/type-git-graph.md
   - path: /home/agent/.agents/skills/diagram-design/references/type-heatmap.md
     mode: "0644"
     source: files/home/.agents/skills/diagram-design/references/type-heatmap.md
@@ -521,9 +536,15 @@ files:
   - path: /home/agent/.agents/skills/diagram-design/references/type-org-chart.md
     mode: "0644"
     source: files/home/.agents/skills/diagram-design/references/type-org-chart.md
+  - path: /home/agent/.agents/skills/diagram-design/references/type-packet-structure.md
+    mode: "0644"
+    source: files/home/.agents/skills/diagram-design/references/type-packet-structure.md
   - path: /home/agent/.agents/skills/diagram-design/references/type-polar.md
     mode: "0644"
     source: files/home/.agents/skills/diagram-design/references/type-polar.md
+  - path: /home/agent/.agents/skills/diagram-design/references/type-procedure-chart.md
+    mode: "0644"
+    source: files/home/.agents/skills/diagram-design/references/type-procedure-chart.md
   - path: /home/agent/.agents/skills/diagram-design/references/type-process.md
     mode: "0644"
     source: files/home/.agents/skills/diagram-design/references/type-process.md
@@ -536,12 +557,21 @@ files:
   - path: /home/agent/.agents/skills/diagram-design/references/type-radar.md
     mode: "0644"
     source: files/home/.agents/skills/diagram-design/references/type-radar.md
+  - path: /home/agent/.agents/skills/diagram-design/references/type-requirement-traceability.md
+    mode: "0644"
+    source: files/home/.agents/skills/diagram-design/references/type-requirement-traceability.md
   - path: /home/agent/.agents/skills/diagram-design/references/type-sankey.md
     mode: "0644"
     source: files/home/.agents/skills/diagram-design/references/type-sankey.md
+  - path: /home/agent/.agents/skills/diagram-design/references/type-sbgn.md
+    mode: "0644"
+    source: files/home/.agents/skills/diagram-design/references/type-sbgn.md
   - path: /home/agent/.agents/skills/diagram-design/references/type-scatter.md
     mode: "0644"
     source: files/home/.agents/skills/diagram-design/references/type-scatter.md
+  - path: /home/agent/.agents/skills/diagram-design/references/type-schedule-network.md
+    mode: "0644"
+    source: files/home/.agents/skills/diagram-design/references/type-schedule-network.md
   - path: /home/agent/.agents/skills/diagram-design/references/type-sequence.md
     mode: "0644"
     source: files/home/.agents/skills/diagram-design/references/type-sequence.md
@@ -551,6 +581,9 @@ files:
   - path: /home/agent/.agents/skills/diagram-design/references/type-state.md
     mode: "0644"
     source: files/home/.agents/skills/diagram-design/references/type-state.md
+  - path: /home/agent/.agents/skills/diagram-design/references/type-steps.md
+    mode: "0644"
+    source: files/home/.agents/skills/diagram-design/references/type-steps.md
   - path: /home/agent/.agents/skills/diagram-design/references/type-story-map.md
     mode: "0644"
     source: files/home/.agents/skills/diagram-design/references/type-story-map.md
@@ -569,6 +602,9 @@ files:
   - path: /home/agent/.agents/skills/diagram-design/references/type-uml-class.md
     mode: "0644"
     source: files/home/.agents/skills/diagram-design/references/type-uml-class.md
+  - path: /home/agent/.agents/skills/diagram-design/references/type-unit-grid.md
+    mode: "0644"
+    source: files/home/.agents/skills/diagram-design/references/type-unit-grid.md
   - path: /home/agent/.agents/skills/diagram-design/references/type-venn.md
     mode: "0644"
     source: files/home/.agents/skills/diagram-design/references/type-venn.md
@@ -578,6 +614,9 @@ files:
   - path: /home/agent/.agents/skills/diagram-design/references/type-waterfall.md
     mode: "0644"
     source: files/home/.agents/skills/diagram-design/references/type-waterfall.md
+  - path: /home/agent/.agents/skills/diagram-design/references/visual-type-guide.md
+    mode: "0644"
+    source: files/home/.agents/skills/diagram-design/references/visual-type-guide.md
   - path: /home/agent/.agents/skills/diagram-design/scripts/browser_worker.py
     mode: "0644"
     source: files/home/.agents/skills/diagram-design/scripts/browser_worker.py
@@ -605,6 +644,9 @@ files:
   - path: /home/agent/.agents/skills/diagram-design/scripts/verify_geometry.py
     mode: "0644"
     source: files/home/.agents/skills/diagram-design/scripts/verify_geometry.py
+  - path: /home/agent/.agents/skills/diagram-design/scripts/verify_problem_investigation.py
+    mode: "0644"
+    source: files/home/.agents/skills/diagram-design/scripts/verify_problem_investigation.py
   # END vendored:diagram-design
 
 commands:

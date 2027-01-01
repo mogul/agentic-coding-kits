@@ -87,7 +87,7 @@ Work from the digest, not from sketch coordinates. In order:
 
 ## Worked example
 
-[`assets/example-import-excalidraw.html`](https://github.com/cathrynlavery/diagram-design/blob/f2496acbde9f45ccb55c24d4f75210c8a1355df8/skills/diagram-design/assets/example-import-excalidraw.html) redraws `scripts/fixtures/sample-whiteboard.excalidraw` (10 IR nodes, 6 edges, 2 frames) at `format=html`, `size=doc-inline`, `detail=balanced`, `audience=mixed`.
+[`assets/example-import-excalidraw.html`](https://github.com/cathrynlavery/diagram-design/blob/d11bed3ec1e1da14d7c35999b493090a4f28f69a/skills/diagram-design/assets/example-import-excalidraw.html) redraws `scripts/fixtures/sample-whiteboard.excalidraw` (10 IR nodes, 6 edges, 2 frames) at `format=html`, `size=doc-inline`, `detail=balanced`, `audience=mixed`.
 
 | Source | Output | Reason |
 |---|---|---|

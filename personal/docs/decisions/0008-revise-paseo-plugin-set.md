@@ -4,7 +4,7 @@ description: "Replace quote-notes, skills and beautiful-chat with eight other pl
 status: accepted
 tier: 2
 date: "2026-12-16"
-last_updated: "2026-12-16"
+last_updated: "2026-12-31"
 decision_makers: ["Bret Mogilefsky"]
 nist_controls: ["CM-2", "CM-3", "CM-7", "SA-15", "SR-3"]
 impact_level: "Moderate"
@@ -32,10 +32,35 @@ risk_treatment: "accept"
 | --- | --- | --- |
 | `lobby` | none | none (client-only) |
 | `a2ui` | none | agent hooks; no subprocess or network |
-| `better-paseo` | `npm ci --omit=dev --ignore-scripts`, `node scripts/build-client.mjs --install` (all packages from `registry.npmjs.org`) | reads under the home directory, writes small state files, can open editors; optional translation and link-title features send text to third-party hosts only when enabled |
-| `paseo-custom-title` | none | runs the local `paseo` CLI to rename agents |
+| `better-paseo` | `npm ci --omit=dev --ignore-scripts`, `node scripts/build-client.mjs --install` (all packages from `registry.npmjs.org`) | reads under the home directory, writes small state files, can open editors; link-title hover fetches and update/agent-version checks contact external hosts (checks on by default), translation runs only on request, Google site icons are off by default |
+| `paseo-custom-title` | none | runs the local `paseo` CLI (or the host SDK when available) to rename agents and optionally the active Tab |
 | `skill-hub` | none (config seeded by the installer, see Consequences) | runs `git`; creates and removes symlinks in the configured skill directories (`~/.agents/skills`, `~/.claude/skills` by default) |
-| `tree-sidebar` | none | runs `git`; local WebSocket to the daemon |
+| `tree-sidebar` | none | runs `git`; reads local Claude Code output while the task panel is open; local WebSocket to the daemon |
+
+## Update 2026-12-31: plugin pin review
+
+Three pins moved after source review of the new commits:
+
+- `better-paseo` 1.9.0 (`9840031dc056117aab7be56f9602324e66cf1fcd`) to 1.12.0
+  (`f0475c80e9918bf095b92a8501732637e4d2f514`). The manifest build steps are unchanged
+  and all 400 lockfile packages still resolve only from `registry.npmjs.org`. Its
+  Paseo floor rises from 0.17.0 to 0.20.0. New source covers image attachments,
+  locale packs, tasks board details, link previews and update checks; no new install
+  command or egress allow-list entry is needed, and external-host features are
+  documented in the README.
+- `paseo-custom-title` remains package version 0.3.0, moved from
+  `0582c1e4439704d5f54bf07f6d0040156161b491` to the released tag target
+  `6bf05d526ef00d0c9f7d0d493473d8937f0b76b7` (`v0.3.0`). The code diff since the
+  previous pin is documentation and lockfile metadata only; the Paseo floor remains
+  0.16.0.
+- `tree-sidebar` 0.18.2 (`72bb990704ac5e3b0668869ae9439228455a3a77`) to 0.23.0
+  (`0000bc3f666e73187663d69f03bd421bc702495a`). The Paseo floor remains 0.21.0. It
+  adds workspace pinning, tabs, filter/sort and archive controls; server code still
+  uses local `git` and the daemon WebSocket, with no build commands or external
+  network.
+
+The other six plugin pins were left unchanged. `scripts/verify` confirms every
+plugin remains pinned.
 
 ## Consequences
 

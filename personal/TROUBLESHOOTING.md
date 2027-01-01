@@ -25,8 +25,8 @@ paseo-plugins: tree-sidebar FAILED to install from git:NightWatcher314/paseo-tre
 
 **Cause:** the daemon is older than the plugin allows. This kit never upgrades
 Paseo; the paseo kit's pinned CLI version decides what the sandbox gets. The floors are
-Tree Sidebar 0.21.0; Skill Hub 0.17.4; A2UI 0.17.3; Better Paseo 0.17.0; Custom Title
-0.16.0; Agent Office 0.15.2. The other plugins are unaffected, and the installer still
+Tree Sidebar 0.21.0; Better Paseo 0.20.0; Skill Hub 0.17.4; A2UI 0.17.3;
+Custom Title 0.16.0; Agent Office 0.15.2. The other plugins are unaffected, and the installer still
 exits 0.
 
 **Fix, in the running sandbox** (the paseo kit may put its own pin back on the next

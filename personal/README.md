@@ -85,17 +85,19 @@ each new sandbox installs them again.
 | [`agent-office`](https://paseo.sh/plugins/gyuha/agent-office) (0.4.0) by gyuha | `git:gyuha/agent-office` | `9b66374d51318311ca6959b3c7c2307e8bb74957` | Shows agents as characters in an office. Observes agent and workspace metadata and lifecycle events; no file writes, subprocess or external requests. Needs Paseo 0.15.2 or later on daemon and client. |
 | [`lobby`](https://github.com/linhmh8/agent-lobby) ("Agent Lobby", 0.1.7) by linhmh8 | `git:linhmh8/agent-lobby` | `411692e3b61dcd5d4c182279769e6e4d0776ec97` | A second pixel-art office view of your agents, with chat. Client-only; no server entry, subprocess or build commands; keeps its preferences in `localStorage`. Needs Paseo 0.11.2 or later. Overlaps Agent Office. |
 | [`a2ui`](https://github.com/JoeHutchinson/paseo-a2ui) ("A2UI", 0.1.0, Apache-2.0) by JoeHutchinson | `git:JoeHutchinson/paseo-a2ui` | `82f3a2be3f3323ab701bb192ea002c7c64cbdda0` | Lets agents render interactive A2UI forms, choices and cards in chat. Server hooks on agent open, turn and archive plus a client renderer; no subprocess, network or build commands. Needs Paseo 0.17.3 or later. |
-| [`better-paseo`](https://github.com/roundreddot/better-paseo) ("Better Paseo", 1.9.0) by roundreddot | `git:roundreddot/better-paseo` | `9840031dc056117aab7be56f9602324e66cf1fcd` | One board for every agent, plus a faster chat timeline. **Large**: its manifest runs `npm ci --omit=dev --ignore-scripts` and `node scripts/build-client.mjs --install` at install, from a lockfile that resolves only from `registry.npmjs.org`. Its server reads under the home directory, writes small state files under the Paseo home, and can open editors. Optional translation and link-title features send text to third-party hosts only when switched on, and the sandbox allow-list blocks those hosts. Needs Paseo 0.17.0 or later. |
-| [`paseo-custom-title`](https://github.com/NightWatcher314/paseo-custom-title) ("Custom Title", 0.3.0) by NightWatcher314 | `git:NightWatcher314/paseo-custom-title` | `0582c1e4439704d5f54bf07f6d0040156161b491` | Customises workspace-title prompts, reusing Paseo's metadata-generation model. Server code runs the local `paseo` CLI (15 s timeout) to rename agents; no network or build commands. Needs Paseo 0.16.0 or later. |
+| [`better-paseo`](https://github.com/roundreddot/better-paseo) ("Better Paseo", 1.12.0) by roundreddot | `git:roundreddot/better-paseo` | `f0475c80e9918bf095b92a8501732637e4d2f514` | One board for every agent, plus a faster chat timeline. **Large**: its manifest runs `npm ci --omit=dev --ignore-scripts` and `node scripts/build-client.mjs --install` at install, from a lockfile that resolves only from `registry.npmjs.org`. Its server reads under the home directory, writes small state files under the Paseo home, and can open editors. Link-title hover fetches and update/agent-version checks contact external hosts (checks on by default); translation runs only on request, and Google site icons are off by default. The sandbox allow-list blocks hosts outside its list. Needs Paseo 0.20.0 or later. |
+| [`paseo-custom-title`](https://github.com/NightWatcher314/paseo-custom-title) ("Custom Title", 0.3.0) by NightWatcher314 | `git:NightWatcher314/paseo-custom-title` | `6bf05d526ef00d0c9f7d0d493473d8937f0b76b7` | Customises workspace-title prompts, reusing Paseo's metadata-generation model. Server code runs the local `paseo` CLI (15 s timeout) to rename agents and optionally rename the active Tab; no network or build commands. Needs Paseo 0.16.0 or later. |
 | [`skill-hub`](https://github.com/LucasLan666666/paseo-skill-hub) ("Skill Hub", 0.2.3) by LucasLan666666 | `git:LucasLan666666/paseo-skill-hub` | `0301645422dd3623969c9d55fcd1d36105443072` | Links skill folders into the directories agents read. Runs `git` and **creates and removes symlinks** in `~/.agents/skills`, `~/.claude/skills` and any other target you configure. The installer seeds its config (`~/.config/paseo-skill-hub/config.json`) with two sources and the default targets, only when that file does not exist; later edits in the UI are never overwritten, and a source added to the script later does not reach an existing config. The sources are `~/.agentic-coding-playbook/skills` (12 flat skills; shown as missing if the playbook is not installed) and a pinned clone of [`GSA-TTS/agentic-coding-patterns`](https://github.com/GSA-TTS/agentic-coding-patterns) (CC0-1.0), sparse-checked-out to `.agents/skills` under `~/.local/share/skill-sources/agentic-coding-patterns` (30 skills, 18 of them one folder down in `communications/`, `frontend/`, `meta/` and `outreach/`). Skill Hub only lists local directories, so the installer clones first with `clone_skill_source NAME OWNER/REPO <40-hex> [PATH]`, which refuses an unpinned or malformed argument and never moves an existing checkout. Skill Hub finds nested skills recursively but deploys each as a flat `<target>/<folder>` link, so the nesting never reaches the agents. A source only lists skills: nothing is linked until you deploy. Do not add a source that shadows this kit's vendored skills. Needs Paseo 0.17.4 or later. |
-| [`tree-sidebar`](https://github.com/NightWatcher314/paseo-tree-sidebar) ("Tree Sidebar", 0.18.2) by NightWatcher314 | `git:NightWatcher314/paseo-tree-sidebar` | `72bb990704ac5e3b0668869ae9439228455a3a77` | Nests sub-agents under the agent that started them, across worktrees and projects. Runs `git` for worktree lookups and opens a local WebSocket to the daemon; no build commands or external network. Needs Paseo 0.21.0 or later. |
+| [`tree-sidebar`](https://github.com/NightWatcher314/paseo-tree-sidebar) ("Tree Sidebar", 0.23.0) by NightWatcher314 | `git:NightWatcher314/paseo-tree-sidebar` | `0000bc3f666e73187663d69f03bd421bc702495a` | Nests sub-agents under the agent that started them, across worktrees and projects. Runs `git` for worktree lookups, reads local Claude Code output when the task panel is open, and opens a local WebSocket to the daemon; no build commands or external network. Needs Paseo 0.21.0 or later. |
 
 **Compatibility and verification:** the newest plugin, Tree Sidebar, needs Paseo
-**0.21.0 or later** on both daemon and client; Better Paseo, Skill Hub and A2UI need 0.17.x.
+**0.21.0 or later** on both daemon and client; Better Paseo needs 0.20.0 or later;
+Skill Hub and A2UI need 0.17.x.
 This kit does not upgrade either runtime. A plugin whose floor is above the daemon's
 version is refused by the daemon and the others still install; see
 [Plugins need a newer Paseo](TROUBLESHOOTING.md#plugins-need-a-newer-paseo). All nine
-were source-reviewed at these exact pins (the default-branch heads on 2026-12-16).
+were source-reviewed at these exact pins. Better Paseo, Custom Title and Tree Sidebar
+were reviewed at the pins above on 2026-12-31; the rest remain at the 2026-12-16 heads.
 A live run of `paseo-plugins-install.sh` on a Paseo 0.21.5 daemon installed all nine plugins and
 each reported `running`. Agent Office needs real disk: the daemon clones the whole repository (about
 490 MB on GitHub, 647 MB on disk), and on a nearly full sandbox disk its first run failed all three
@@ -122,11 +124,13 @@ To add or change one, edit the `install_plugin` lines at the bottom of
 ## Diagram Design
 
 [Diagram Design by Cathryn Lavery](https://github.com/cathrynlavery/diagram-design)
-is selectively vendored at `f2496acbde9f45ccb55c24d4f75210c8a1355df8`
-(2.6.153), under MIT. It generates editorial HTML/SVG diagrams and imports draw.io,
-Mermaid, Excalidraw and PlantUML sources. The local adaptations use system fonts,
-manual project-local brand tokens, and no global profiles or remote onboarding.
-Logos, galleries, example files and font binaries are not shipped.
+is selectively vendored at `d11bed3ec1e1da14d7c35999b493090a4f28f69a`
+(2.6.308), under MIT. It generates editorial HTML/SVG diagrams across 54 visual
+types and imports draw.io, Mermaid, Excalidraw and PlantUML sources. The local
+adaptations use system fonts, manual project-local brand tokens, shipped read-only
+preset token references, and no global profiles or remote onboarding. Logos,
+galleries, example files, font binaries and upstream interactive, PDF, MCP or
+issue-reporting helpers are not shipped.
 
 Animation remains available using the reviewed template controller. The human can
 open the generated HTML manually. SVG export is offline and user-requested through

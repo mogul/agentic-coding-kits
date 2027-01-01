@@ -77,7 +77,7 @@ Kind is a strong content signal. Override it only when the content disagrees, an
 
 ## Worked example
 
-[`assets/example-import-plantuml.html`](https://github.com/cathrynlavery/diagram-design/blob/f2496acbde9f45ccb55c24d4f75210c8a1355df8/skills/diagram-design/assets/example-import-plantuml.html) redraws `scripts/fixtures/sample-sequence.puml` at `format=html`, `size=doc-inline`, `detail=balanced`, `audience=mixed`.
+[`assets/example-import-plantuml.html`](https://github.com/cathrynlavery/diagram-design/blob/d11bed3ec1e1da14d7c35999b493090a4f28f69a/skills/diagram-design/assets/example-import-plantuml.html) redraws `scripts/fixtures/sample-sequence.puml` at `format=html`, `size=doc-inline`, `detail=balanced`, `audience=mixed`.
 
 | Source | Output | Reason |
 |---|---|---|
@@ -116,7 +116,7 @@ Skinparams, local `!theme`, colors, sprites, and Creole/HTML in notes are counte
 | `include not inlined` | Stop. Never fetch, preprocess, or invent the missing content. |
 | `malformed statement at line N` / `malformed edge at line N` | Report the line number and stop. Do not drop the statement to keep going. |
 | `unsupported relationship arrow` / `unsupported sequence construct: boundary message` | The arrow is valid PlantUML the IR does not model (`x--`, `}--`, `[->`, `->]`). Report it verbatim; do not redraw the line as a different relationship. |
-| Node/edge/source/statement limit exceeded | Ask for a smaller source; never bypass the cap. |
+| Node/edge/source/statement limit exceeded, or label markup nested more than 20 levels deep | Ask for a smaller source; never bypass the cap. |
 | HTML / Creole / `javascript:` in notes | Use the normalized plain-text label from the digest; it is inert. |
 | CJK / non-Latin labels | Follow `output-spec.md` font fallback. Do not romanize. |
 

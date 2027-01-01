@@ -104,7 +104,7 @@ Use [`assets/template-motion.html`](../assets/template-motion.html) rather than 
 
 Motion does not raise the static diagram budget: ≤8 semantic steps (target 3–6), ≤12 marked items, ≤2 simultaneous reveals, ≤2 drawn paths, one flow-token loop, 160–600ms transitions, 400–1200ms holds, ≤24px translation, and 3–8s total autoplay.
 
-One scoped exception to the translation limit: a part in an exploded axonometric may travel straight up by exactly its explode distance, the declared `--lift` that `scripts/verify-exploded.py` checks against its geometry (`type-exploded.md`). Nothing else in that figure moves further than 24px, and every other type keeps the limit.
+One scoped exception to the translation limit: a part in an exploded axonometric may travel straight up by exactly its explode distance, the declared `--lift` that the omitted upstream exploded checker measures against its geometry (`type-exploded.md`). Nothing else in that figure moves further than 24px, and every other type keeps the limit.
 
 Declare `data-step-count`; do not infer steps from transition events. Set `--motion-total` to step count × `--motion-hold` and keep it within the 8-second budget. Use one `setTimeout` chain per root, derive its hold from `--motion-hold`, clear it on Pause/Replay/page hide and immediately after rendering the final step, and never use `setInterval` for semantic playback. Pause when `document.visibilityState` becomes hidden and do not catch up later. `?motion=step&step=N` may expose an exact zero-duration frame for visual regression only when `N` is a non-negative base-10 integer from 0 through `data-step-count`; missing, fractional, negative, and over-budget values leave normal playback in place.
 
@@ -124,3 +124,6 @@ The human may manually inspect no-JavaScript, reduced-motion, keyboard, pause/re
 - Pass/fail, queue fullness, or outcome encoded only by hue.
 - Remote scripts, general application logic, runtime geometry, or duplicated semantic text.
 - Capturing at wall-clock delay instead of the explicit static override.
+- Disclosure that hides semantic content behind hover or `:target`. Motion explains an ordered change; on-demand detail belongs in a second diagram (overview + detail, SKILL.md §7), not a hidden panel. The default, no-interaction frame must carry every fact because PNG export, print, and embeds capture only that frame.
+
+One allowance: a nested `<title>` inside a node group — the native tooltip — may carry a short elaboration of something the diagram already labels. It degrades to nothing rather than to missing meaning.

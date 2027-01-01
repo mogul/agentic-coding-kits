@@ -8,20 +8,23 @@ anything under `files/home/.agents/skills/` other than `paseo-first-mate/`.
 ### Diagram Design
 
 Diagram Design is a separate, selectively vendored MIT skill by Cathryn Lavery,
-pinned at `f2496acbde9f45ccb55c24d4f75210c8a1355df8` (2.6.153). Its lock is
+pinned at `d11bed3ec1e1da14d7c35999b493090a4f28f69a` (2.6.308). Its lock is
 `vendor/diagram-design.json`; its generator is `scripts/vendor-diagram-design`.
 Modify local policy/helpers under `vendor/diagram-design-local/`, then regenerate.
 Never hand-edit generated `files/home/.agents/skills/diagram-design/`.
 
 The generator verifies selected source files against the pinned Git tree and
 records source/output SHA-256s and a `thirdParty` notice entry. It installs only
-text references, templates and helpers, not logos, fonts, examples, galleries,
-marketplace manifests or maintainer tooling. Omitted reference links point to the
-pinned source for reading, not permission to fetch/run it. Local differences are:
-system-font defaults; project-local manual branding; replaced onboarding/profiles/
-doctor/icon/export instructions; offline templates; disabled direct upstream SVG
-CLI; guarded SVG and approval-gated Linux Bubblewrap PNG export. These additions
-do not alter Matt Pocock's copies or lock.
+text references (54 visual type references, drawing checklist, visual type guide
+and read-only preset token files), five static/motion templates and selected
+offline helpers, not logos, fonts, examples, galleries, marketplace manifests or
+maintainer tooling. Upstream interactive exploration (`template-explore.html`),
+PDF/preview export, MCP and issue-reporting helpers are omitted. Omitted reference
+links point to the pinned source for reading, not permission to fetch/run it. Local
+differences are: system-font defaults; project-local manual branding; replaced
+onboarding/profiles/doctor/icon/export instructions; offline templates; disabled
+direct upstream SVG CLI; guarded SVG and approval-gated Linux Bubblewrap PNG
+export. These additions do not alter Matt Pocock's copies or lock.
 
 ```bash
 python3 personal/scripts/vendor-diagram-design --source-dir /path/to/verified-checkout
@@ -87,8 +90,8 @@ commit, and has the same file mode (upstream's shipped files are all `0644`).
 The table is generated from the script; if it looks wrong, fix the script.
 
 <!-- BEGIN generated:local-differences (scripts/vendor-pocock-skills; do not edit) -->
-- Upstream: https://github.com/mattpocock/skills at commit `4ae2317ddb22b046e26455e4f9c9b3aaaf62212d`, release `1.3.2` (Copyright (c) 2026 Matt Pocock, MIT).
-- Shipped: 27 skills, 80 files (the licence included).
+- Upstream: https://github.com/mattpocock/skills at commit `558baad362af1352fb24c7998d758ba15ed8d581`, release `1.3.2` (Copyright (c) 2026 Matt Pocock, MIT).
+- Shipped: 27 skills, 79 files (the licence included).
 
 Third-party material inside those skills:
 - `pr`: adapted from `show-me` by Dex Horthy (HumanLayer), MIT, Copyright (c) 2026 HumanLayer; notice at `files/home/.agents/licenses/humanlayer-skills-LICENSE`; source https://github.com/humanlayer/skills/tree/4d69d20f6e9b57b4fcf0d501ccfb1be961f0f329/plugins/show-me
@@ -179,4 +182,4 @@ with `git ls-tree --name-only <ref> .agents/skills/` in the playbook repository.
 ## What is not verified
 
 No live sandbox run, on either backend. On msb every `files[]` record is copied
-separately; the effect of 86 records on creation time has not been measured.
+separately; the effect of 189 records on creation time has not been measured.
