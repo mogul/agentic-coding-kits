@@ -32,7 +32,7 @@ it.
   will resolve. Do not "fix" this by pointing at another prefix in one kit; the
   default-PATH contract is what makes a bare `sh -c` probe work.
 
-## `pi --version` is not the pinned `1.4.0`
+## `pi --version` is not the pinned `1.12.0`
 
 **Symptoms:** pi runs, but its version differs from the kit's pin.
 

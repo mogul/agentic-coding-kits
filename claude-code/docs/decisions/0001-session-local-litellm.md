@@ -4,7 +4,7 @@ description: "Bridge Anthropic Messages to OpenAI Chat Completions without publi
 status: draft
 tier: 2
 date: "2026-10-30"
-last_updated: "2026-10-30"
+last_updated: "2026-12-31"
 decision_status: proposed
 decision_makers: ["Repository maintainers"]
 nist_controls: ["AC-6", "SC-7", "SC-8", "SI-10", "SR-3"]
@@ -54,9 +54,9 @@ separate incomplete SSE blocks for them. Normalize consecutive same-ID blocks
 into a single call without changing tool names or argument bytes. A regression
 fixture and live Claude Read/result continuation validate this adapter.
 
-Pin LiteLLM 1.100.4 with patched filelock 4.5.3. Newer LiteLLM releases currently
-cap filelock below 4.0, which conflicts with published filelock advisory fixes.
-The chosen locked set was audited without reported vulnerabilities.
+Pin LiteLLM 1.116.0 with patched filelock 4.5.3. The explicit filelock pin keeps
+the published advisory fix and remains within LiteLLM's `<5,>=3.16.1` range. The
+chosen locked set was audited without reported vulnerabilities.
 
 Install Claude's native npm platform artifact after SHA-256 verification, without
 an upstream install script. Install bridge dependencies as hash-locked wheels in

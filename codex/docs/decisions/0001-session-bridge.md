@@ -4,6 +4,7 @@ description: Preserve acq provider ownership while supporting Codex
 status: draft
 tier: 2
 date: 2026-10-31
+last_updated: 2026-12-31
 ---
 
 # Use an invocation-owned Responses bridge
@@ -11,8 +12,9 @@ date: 2026-10-31
 ## Context
 
 The existing provider contract describes Chat Completions, whereas Codex
-0.166.0 accepts only Responses. Provider metadata must not select arbitrary
-transports or supply credentials to unrelated hosts.
+accepts only Responses (observed on 0.166.0; the kit now pins 0.180.0). Provider
+metadata must not select arbitrary transports or supply credentials to
+unrelated hosts.
 
 ## Options
 

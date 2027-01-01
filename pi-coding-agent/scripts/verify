@@ -421,8 +421,9 @@ fi
 
 info "7. Create sandbox with provider kit + agent kit"
 printf '  creating %s via acq/msb...\n' "$SBX_NAME"
-if acq --backend msb create --name "$SBX_NAME" \
-    --kit "$PROVIDER_KIT" \
+# Set ACQ_PROVIDER_KITS so acq replaces its default (USAi) provider kit with
+# opencode-go; passing the provider only through --kit would select both.
+if ACQ_PROVIDER_KITS="$PROVIDER_KIT" acq --backend msb create --name "$SBX_NAME" \
     --kit "$KIT_DIR" \
     opencode "$WORK" </dev/null >"$CREATE_LOG" 2>&1; then
   ok "sandbox created with both kits"

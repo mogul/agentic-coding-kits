@@ -12,11 +12,11 @@ import urllib.request
 from pathlib import Path
 from urllib.parse import urlsplit
 
-VERSION = "0.166.0"
+VERSION = "0.180.0"
 MAX_ARCHIVE = 500_000_000
 PINS = {
-    "aarch64": ("aarch64", "94eb707605ec2646b2e05b7edf7c4e7b3ccf02b16237c34ae9beb8cfb7f810a9"),
-    "x86_64": ("x86_64", "a0bf572d2f93f056c6712a6da348e96078dc84f3885fd7be67807ef389cb3978"),
+    "aarch64": ("aarch64", "4ed8e88d543f90fb5d695303f739f3ec50a515cf1d8cf04f6c24e3d5c9b7409c"),
+    "x86_64": ("x86_64", "5e71d014a798f154f0bf569f7b3b580b6506ddc3981fadbe8c7947c9bb8ea008"),
 }
 
 

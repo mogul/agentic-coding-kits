@@ -10,11 +10,13 @@ registry is unavailable. It must also coexist with a separate provider kit that
 owns model-provider egress.
 
 pi is published as `@earendil-works/pi-coding-agent`. Its npm metadata at the
-time of authorship reports:
+1.12.0 pin reports:
 
-- current stable: `1.4.0`
+- current stable: `1.12.0`
 - `engines.node`: `>=22.19.0`
 - `bin.pi`: `dist/bundle/cli.js`
+- lifecycle hooks on install: none (`prepublishOnly` builds before publishing;
+  the kit still installs with `--ignore-scripts`)
 
 Upstream also publishes `https://pi.dev/install.sh`, a curl-pipe-to-shell
 installer.
@@ -31,7 +33,7 @@ installer.
    - Its substantive action is the npm install below, which this kit runs
      directly.
 
-2. **Pin `@earendil-works/pi-coding-agent@1.4.0`.** The pin lives in the install
+2. **Pin `@earendil-works/pi-coding-agent@1.12.0`.** The pin lives in the install
    script, not in `spec.yaml`, so there is exactly one source of truth. Bumping
    it is a reviewed change: check `engines.node` and lifecycle scripts in the
    new release, rerun the tests, and update the README.

@@ -11,16 +11,16 @@ import tempfile
 import urllib.request
 from pathlib import Path
 
-VERSION = "1.4.12"
-BUILD = "4768735748292608"
+VERSION = "1.6.7"
+BUILD = "6098544143237120"
 PINS = {
     "aarch64": (
         "linux-arm/cli_linux_arm64.tar.gz",
-        "7cae317fb6a02eb387982f06bfb234b366879cf9a80ad8969b571e5a55d1e37a6a5a49cd6b703c0443bb417937cf5e3b14a8c80cb26917ad79eef723a9f374c7",
+        "07912ba513449f8804faf28dccf258482a104121f1c661f517f61dba1518533abcccef3451ef7b0463648a7260745ef2f088964a1c2de82d9727aacbab57eddd",
     ),
     "x86_64": (
         "linux-x64/cli_linux_x64.tar.gz",
-        "ea01c73b772187bca928852cf96235f0d846d6da5ebdac188b9ae719597465737f325540d483ee5f3f62d151029001713344972a187ddfb98cc7b97f7204b7f4",
+        "2de21550d8eebf98b21e7c5bbb430dadece3dc66a1ae021cab3feeab2fe42b76fc5729f446f4d7158f645225034b78465dcbdbcda4b7cab20500744de58fba6b",
     ),
 }
 

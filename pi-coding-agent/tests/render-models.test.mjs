@@ -556,12 +556,12 @@ test("duplicate provider inputs, more than 500 models, and bad recommendations f
       /exceeds the neutral catalog limit/,
     )
 
-    const validRecommendations = { ...catalog, recommendations: { primary: "glm-5.3-flash", small: "glm-5.3", compaction: "hy3", summary: "hy3", title: "hy3" } }
+    const validRecommendations = { ...catalog, recommendations: { primary: "glm-5.3-flash", small: "glm-5.3", compaction: "step-5", summary: "step-5", title: "step-5" } }
     const validDocument = await renderedFor(path.join(directory, "valid-recommendations"), { catalog: validRecommendations })
     await assertPiSchemaValid(validDocument, "valid recommendations")
 
     await assert.rejects(
-      renderedFor(path.join(directory, "unknown-role"), { catalog: { ...catalog, recommendations: { reasoning: "hy3" } } }),
+      renderedFor(path.join(directory, "unknown-role"), { catalog: { ...catalog, recommendations: { reasoning: "step-5" } } }),
       /unsupported recommendation role/,
     )
     await assert.rejects(

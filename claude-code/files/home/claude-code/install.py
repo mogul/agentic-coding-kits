@@ -13,23 +13,23 @@ import tempfile
 import urllib.request
 from pathlib import Path
 
-VERSION = "2.1.314"
+VERSION = "2.1.358"
 PINS = {
-    "x86_64": ("x64", "c6b690e52ba2d038c4c8d2566b2ec35acef4995c4321f7d57fa464a7088c2b78"),
-    "aarch64": ("arm64", "5a8087f6b0df5796326bb8e58c6e89637c58f28a16aea45434a7e914e854b0dc"),
+    "x86_64": ("x64", "2da49c7c61ec87f27789f9f2e0cbd40b39a1dffa156f10df74c3e674cd83368a"),
+    "aarch64": ("arm64", "481284aeba50821b2ba3dbd10a9e94e348f85ccc3133b9b8b50ac80123693844"),
 }
 PIP_URL = (
-    "https://files.pythonhosted.org/packages/3f/06/"
-    "3e4420302363fbb71be3c7f35ce042f54bfca330e3e66b3a2e3c4cca579f/pip-26.2.2-py3-none-any.whl"
+    "https://files.pythonhosted.org/packages/81/58/"
+    "267b69da183283de67d6f1567dca30b7725f556a5a96451a096e426097e4/pip-26.3.1-py3-none-any.whl"
 )
-PIP_SHA256 = "fd7f4dfa8190e014013b9f08f3e973f4e4c26ffd179a204895533a7254813a70"
+PIP_SHA256 = "5a08f47025d7d2502ca1434017098ba9ad26ab253cbfde8065aa4accc0d22afb"
 
 
 def bootstrap_venv(prefix, stage):
     # Debian/Ubuntu split ensurepip into a separate package. stdlib venv without
     # seeding works without it; a verified universal wheel supplies pip instead.
     subprocess.run([sys.executable, "-m", "venv", "--without-pip", str(prefix / "venv")], check=True)  # noqa: S603 -- fixed interpreter/module argv
-    wheel = stage / "pip-26.2.2-py3-none-any.whl"
+    wheel = stage / "pip-26.3.1-py3-none-any.whl"
     with urllib.request.urlopen(PIP_URL, timeout=120) as response, wheel.open("xb") as target:  # noqa: S310 -- fixed HTTPS URL
         if response.geturl() != PIP_URL:
             raise ValueError("unexpected pip download redirect")

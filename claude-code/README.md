@@ -3,7 +3,7 @@ title: "Claude Code acq Agent Kit"
 description: "Terminal Claude Code in an acq sandbox using an OpenAI-compatible provider."
 status: draft
 tier: 2
-last_updated: "2026-10-30"
+last_updated: "2026-12-31"
 ---
 
 # Claude Code (acq agent kit)
@@ -156,13 +156,13 @@ IDs in the snapshot are listed too, but their behavior is not implied validated.
 
 ## Installation and lifecycle
 
-- Claude Code **2.1.314**: direct npm **platform tarball**, with independent
+- Claude Code **2.1.358**: direct npm **platform tarball**, with independent
   SHA-256 pins for x64 and ARM64. Only the regular `package/claude` member is
   extracted after verification; no upstream install script is executed.
-- LiteLLM **1.100.4** library, MCP import dependency, FastAPI and Uvicorn:
+- LiteLLM **1.116.0** library, MCP import dependency, FastAPI and Uvicorn:
   an exact, universal, hash-locked wheel-only dependency set. No LiteLLM
   management UI, database, full proxy service, plugins, or callbacks.
-- pip **26.2.2** is bootstrapped from a SHA-256-verified universal wheel into a
+- pip **26.3.1** is bootstrapped from a SHA-256-verified universal wheel into a
   `venv --without-pip`. No system pip, ensurepip package, sudo, or remote bootstrap
   script is needed. This works with the lean Ubuntu guest's split Python packaging.
 - Startup installs as the **unprivileged agent**, in

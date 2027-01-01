@@ -7,7 +7,7 @@ tier: 3
 
 # Codex gateway kit
 
-**Experimental; not ready for deployment.** Installs OpenAI Codex 0.166.0 on
+**Experimental; not ready for deployment.** Installs OpenAI Codex 0.180.0 on
 Linux ARM64 or x64. Consumes acq's configured OpenAI-shaped model provider,
 specifically its **Chat Completions** API. Codex requires Responses, so each
 invocation owns a private authenticated loopback compatibility bridge.

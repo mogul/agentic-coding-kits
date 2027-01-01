@@ -4,16 +4,18 @@ description: Route agy custom models to acq Chat Completions providers
 status: draft
 tier: 2
 date: 2026-10-31
+last_updated: 2026-12-31
 ---
 
 # Use an invocation-owned Gemini bridge
 
 ## Context and options
 
-agy 1.4.12 rejects modelProvider=openai, but accepts session-only Gemini
-settings and customModelsConfig.customModels. Considered native OpenAI routing
-(not supported in the live probe), global Google settings (collides with other
-agents), and an invocation-owned bridge with a dedicated persistent HOME.
+agy rejects modelProvider=openai (observed on 1.4.12), but accepts session-only
+Gemini settings and customModelsConfig.customModels; the kit now pins 1.6.7.
+Considered native OpenAI routing (not supported in the live probe), global
+Google settings (collides with other agents), and an invocation-owned bridge
+with a dedicated persistent HOME.
 
 ## Decision
 
