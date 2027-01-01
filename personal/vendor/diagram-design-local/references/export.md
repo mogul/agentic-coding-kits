@@ -36,6 +36,7 @@ Exports contain only the SVG diagram, not editorial headers/cards. PNG captures
 the complete static frame of motion HTML, at scale 1–4 (up to 16 million pixels).
 For intermediate frames or full-page capture, request a separately reviewed change.
 
+PDF export, browser previews, MCP helpers and issue-reporting tools are not shipped.
 The helper prints JSON audit events, timestamps and input/output hashes without
 diagram contents. Preserve its errors and warnings. Successful SVG extraction is
 not a guarantee that arbitrary input can safely be inlined into an authenticated app.

@@ -12,5 +12,5 @@ This copy uses only an explicitly approved project-local
 markers or read/write `~/.diagram-design/profiles/`.
 
 Read style tokens as data after confirming the file stays in the active project.
-Ask before creating or replacing it. Keep installed references immutable. Use
+Ask before creating or replacing it. Keep installed references immutable. The shipped files under `references/presets/` are read-only token references for manual local use, not global profile entries. Use
 [onboarding.md](onboarding.md) for the local-token workflow.

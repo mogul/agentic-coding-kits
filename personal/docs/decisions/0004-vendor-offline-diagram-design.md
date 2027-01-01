@@ -4,7 +4,7 @@ description: "Pinned design guidance with project-local state and explicit isola
 status: draft
 tier: 2
 date: "2026-11-09"
-last_updated: "2026-11-09"
+last_updated: "2026-12-31"
 decision_makers: ["Bret Mogilefsky"]
 nist_controls: ["AC-6", "CM-3", "SA-11", "SC-7", "SI-10"]
 impact_level: "Moderate"
@@ -37,10 +37,11 @@ execution; fail closed when provisioning/isolation is unavailable.
 
 The user approved the third option on 2026-11-09. This AI-authored record remains
 a draft for human review. Source is pinned at
-`f2496acbde9f45ccb55c24d4f75210c8a1355df8` (2.6.153); the generator validates Git
+`d11bed3ec1e1da14d7c35999b493090a4f28f69a` (2.6.308); the generator validates Git
 blob IDs and records source/output hashes. No upstream dependencies or maintainer
 scripts are installed. Fonts are system-only; branding stays in approved project
-files; third-party logos and shared home profiles are excluded.
+files; third-party logos and shared home profiles are excluded. Interactive
+exploration, PDF/preview export, MCP and issue-reporting helpers are omitted.
 
 SVG export validates bounded input/output and calls an internal offline transformer.
 PNG requires explicit per-export session approval, Linux Bubblewrap, and a separately
@@ -67,6 +68,22 @@ must precede opening the gate; never fix compatibility by disabling its sandbox.
   adversarial filesystem sandbox. Browser input is an immutable copied snapshot.
 - Live Chromium capture cannot be claimed until a runtime is provisioned and
   isolation/render tests pass. Missing prerequisites produce BLOCKED.
+
+## Update 2026-12-31: Diagram Design 2.6.308
+
+The pin moved from `f2496acbde9f45ccb55c24d4f75210c8a1355df8` (2.6.153) to
+`d11bed3ec1e1da14d7c35999b493090a4f28f69a` (2.6.308). The selected inventory grew
+from 77 to 92 source files plus LICENSE: nine new visual type references (git
+graph, event modeling, packet structure, procedure chart, requirement
+traceability, SBGN, schedule network, steps, unit grid), drawing checklist and
+visual type guide references, three read-only preset token files, and the
+`verify_problem_investigation.py` helper. Existing helpers, templates and
+references were refreshed. Upstream's new interactive exploration template,
+PDF/preview export, MCP server and issue-reporting helpers are deliberately not
+selected; the adapted SKILL, policy and export references route to the local
+system-font, guarded workflow and state that omission. The generator's generic
+maintainer-tool rewrite no longer touches shipped helper commands, and it reads
+UTF-8 files explicitly on Windows. Existing browser gate DG-001 remains closed.
 
 ## Verification and rollback
 
@@ -109,3 +126,17 @@ is authorized by the current vendoring approval.
 No browser dependencies, live plugins, provider configuration, startup commands or
 egress hosts were added during verification. Existing locked development tools
 were installed in an isolated temporary environment with explicit user approval.
+
+## Verification transcript (2026-12-31, AI-assisted)
+
+| Check | Observed result |
+| --- | --- |
+| `bash personal/scripts/verify` (Linux WSL, Python 3.14.4, shellcheck, acq) | 38 passed, 0 failed; offline gate passed |
+| `python3 personal/scripts/test-diagram-design.py` | 20 tests passed, including new offline self-check of the five installed templates |
+| `python -m pytest scripts/tests -q` | 69 passed |
+| `python personal/scripts/vendor-pocock-skills --check --sha 558baad... --tarball <archive>` | matches upstream `558baad362af1352fb24c7998d758ba15ed8d581` |
+| Offline diagram build against the reviewed source tree | 98 generated outputs (payload, lock, spec) match the pinned tree with no differences |
+| `python -m ruff check` and `ruff format --check` on modified Python files | Passed |
+| `personal/scripts/validate-kits.py --patterns .patterns` | Not run locally because the pinned Patterns checkout is absent; CI runs it |
+| Live Bubblewrap/Chromium capture and browser gate DG-001 | Still closed/not provisioned; unchanged |
+| Live Paseo plugin installation at the new pins | Not run; source, lockfile and static checks only |
