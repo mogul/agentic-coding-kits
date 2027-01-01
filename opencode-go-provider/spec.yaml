@@ -1,8 +1,9 @@
 # spec.yaml — opencode-go-provider (a neutral acq mixin kit, hybrid/v1)
 #
-# STATUS: PREVIEW. The kit's facts, catalog, and tests are complete, but it is
-# not usable with `acq run`/`acq create` until the pinned Patterns release binds
-# this provider in provider-credential-bindings.json:
+# STATUS: PREVIEW. The kit's facts, catalog (19 OpenAI-compatible models
+# refreshed from the live endpoint on 2027-01-01), and tests are complete, but
+# it is not usable with `acq run`/`acq create` until the pinned Patterns release
+# binds this provider in provider-credential-bindings.json:
 #
 #   "opencode-go": "OPENCODE_GO_API_KEY"
 #
@@ -45,12 +46,12 @@
 # host-side authoring tool (scripts/normalize-catalog.mjs) that regenerates it
 # from tests/fixtures/normalize-source.json. Both are model METADATA only.
 #
-# OpenCode Go also routes some models over Anthropic-, Google-, and
-# OpenAI-Responses-shaped endpoints. Those models are intentionally absent:
-# this kit declares apiProtocol `openai-compatible` only, and a catalog entry
-# for a model that cannot be reached over that protocol would be a routing bug.
-# The normalizer enforces an explicit id allowlist so a raw /v1/models capture
-# cannot slip an unroutable id into the catalog.
+# OpenCode Go also routes some models over Anthropic-, Google-, OpenAI
+# Responses, System One decision, and Embeddings endpoints. Those models are
+# intentionally absent: this kit declares apiProtocol `openai-compatible` only,
+# and a catalog entry for a model that cannot be reached over that protocol
+# would be a routing bug. The normalizer enforces an explicit id allowlist so a
+# raw /v1/models capture cannot slip an unroutable id into the catalog.
 #
 # Trust: the snapshot is a convenience payload, not a trust anchor. It drops
 # under /home/agent, which the agent owns, so it is guest-writable. It carries
@@ -113,17 +114,22 @@ agentContext: |
   with both `--host opencode.ai` and `--env OPENCODE_GO_API_KEY`; `--env` must
   equal the facts `keyEnv`.
 
-  OpenCode Go also serves some models over Anthropic-, Google-, and
-  OpenAI-Responses-shaped endpoints. Those models are intentionally not in the
-  catalog: this provider input declares OpenAI-compatible chat completions only.
+  OpenCode Go also serves some models over Anthropic-, Google-, OpenAI
+  Responses, System One decision, and Embeddings endpoints. Those models are
+  intentionally not in the catalog: this provider input declares
+  OpenAI-compatible chat completions only.
 
   Preconditions for using this provider:
 
-  - **Region:** the default primary, `deepseek-v4-pro`, requires the workspace
-    Regions privacy setting to include **Global**. Without it, requests to that
-    model are refused. DeepSeek V4.1 Flash has the same requirement.
-    `deepseek-v4-pro` also has peak/off-peak pricing; the catalog records the
-    off-peak baseline.
+  - **Region and privacy:** the default primary, `deepseek-v4-pro`, requires
+    the workspace Regions privacy setting to include **Global**. Without it,
+    requests to that model are refused. `deepseek-v4.1-flash`,
+    `deepseek-v4.1-flash-fast`, and `longcat-2.5` have the same requirement.
+    `beam-contributor` requires **Allow paid endpoints that train on request
+    data** and is unavailable in some countries; `iceman-contributor-free` also
+    trains on request data. `deepseek-v4-pro` and both DeepSeek V4.1 Flash
+    variants also have peak/off-peak pricing; the catalog records the off-peak
+    baseline.
   - **Session header:** send a stable `x-opencode-session` value per
     conversation. Some clients are recognized by their native session header,
     but a custom harness should send `x-opencode-session`.

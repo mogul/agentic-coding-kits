@@ -83,9 +83,11 @@ An agent kit is a `hybrid/v1` mixin that:
   acq PR 611). On an older acq, pi installs but the render step reports
   `provider input not ready` and leaves `models.json` untouched.
 
-The OpenCode Go catalog currently exposes **19 OpenAI-compatible models**: the 18
-models in the Go docs endpoint table plus one active free/experimental alias
-(`iceman-contributor-free`). Five deprecated aliases are intentionally excluded.
+The OpenCode Go catalog currently exposes **19 OpenAI-compatible models**: the
+19 ids the live models endpoint publishes with chat-completions support (17 paid
+models plus free/experimental `beam-contributor` and
+`iceman-contributor-free`). Deprecated aliases, other-protocol models, decision
+and embedding models, and retired ids are intentionally excluded.
 
 Each kit directory has its own README with specific details and a
 TROUBLESHOOTING guide.

@@ -32,13 +32,20 @@ test("normalizeCatalog covers exactly the OpenAI-compatible OpenCode Go models",
   )
 })
 
-test("normalizeCatalog accepts the single active free/experimental OpenAI-compatible id", async () => {
+test("normalizeCatalog accepts the free/experimental OpenAI-compatible ids", async () => {
   const { models } = normalizeCatalog(await readFixture())
+  const beam = models.find((entry) => entry.id === "beam-contributor")
   const iceman = models.find((entry) => entry.id === "iceman-contributor-free")
+
+  assert.ok(beam, "beam-contributor should be present")
+  assert.equal(beam.name, "Beam Contributor")
+  assert.equal(beam.contextWindow, 1048576)
+  assert.equal(beam.maxOutputTokens, 131072)
+  assert.deepEqual(beam.cost, { input: 0, output: 0, cacheRead: 0 })
 
   assert.ok(iceman, "iceman-contributor-free should be present")
   assert.equal(iceman.name, "Iceman Contributor Free")
-  assert.equal(iceman.contextWindow, 262144)
+  assert.equal(iceman.contextWindow, 1048576)
   assert.equal(iceman.maxOutputTokens, 131072)
   assert.deepEqual(iceman.cost, { input: 0, output: 0, cacheRead: 0 })
 
@@ -66,7 +73,7 @@ test("normalizeCatalog reuses the neutral field names verbatim and drops endpoin
   assert.ok(kimi, "kimi-k3.1-pro should be present")
   assert.equal(kimi.name, "Kimi K3.1 Pro")
   assert.equal(kimi.contextWindow, 1048576)
-  assert.equal(kimi.maxOutputTokens, 131072)
+  assert.equal(kimi.maxOutputTokens, 1048576)
   assert.deepEqual(kimi.cost, { input: 2, output: 10, cacheRead: 0.2, cacheWrite: 2 })
 
   // The live endpoint's envelope fields are not part of the neutral shape.
@@ -86,7 +93,8 @@ test("normalizeCatalog records DeepSeek OFF-PEAK pricing as the neutral baseline
   const { models } = normalizeCatalog(await readFixture())
 
   // The neutral schema has no time-of-day tiering. Off-peak is the lower,
-  // baseline price: V4 Pro $0.66/$1.98/$0.022, V4.1 Flash $0.15/$0.60/$0.003.
+  // baseline price: V4 Pro $0.66/$1.98/$0.022, V4.1 Flash $0.15/$0.60/$0.003,
+  // V4.1 Flash Fast $0.30/$1.20/$0.006.
   assert.deepEqual(models.find((model) => model.id === "deepseek-v4-pro").cost, {
     input: 0.66,
     output: 1.98,
@@ -97,6 +105,11 @@ test("normalizeCatalog records DeepSeek OFF-PEAK pricing as the neutral baseline
     output: 0.6,
     cacheRead: 0.003,
   })
+  assert.deepEqual(models.find((model) => model.id === "deepseek-v4.1-flash-fast").cost, {
+    input: 0.3,
+    output: 1.2,
+    cacheRead: 0.006,
+  })
 })
 
 test("normalizeCatalog omits cacheWrite where OpenCode Go publishes no cache-write price", async () => {
@@ -105,19 +118,22 @@ test("normalizeCatalog omits cacheWrite where OpenCode Go publishes no cache-wri
   assert.equal("cacheWrite" in models.find((model) => model.id === "glm-5.3-flash").cost, false)
   assert.equal("cacheWrite" in models.find((model) => model.id === "deepseek-v4-pro").cost, false)
   assert.equal(models.find((model) => model.id === "kimi-k3").cost.cacheWrite, 3)
+  assert.equal(models.find((model) => model.id === "kimi-k3.2-flash").cost.cacheWrite, 0.3)
+  // Where the endpoint publishes an explicit zero cache-write price, keep it.
+  assert.equal(models.find((model) => model.id === "longcat-2.5").cost.cacheWrite, 0)
 })
 
 test("normalizeCatalog keeps free models as explicit zero prices", async () => {
   const { models } = normalizeCatalog(await readFixture())
-  const beam = models.find((model) => model.id === "beam-free")
+  const beam = models.find((model) => model.id === "beam-contributor")
 
   assert.deepEqual(beam.cost, { input: 0, output: 0, cacheRead: 0 })
 })
 
 test("normalizeCatalog copies only the four known cost keys", async () => {
   assert.deepEqual(
-    normalizeCatalog({ data: [{ id: "beam-free", cost: { input: 0, unknown: "ignored" } }] }).models,
-    [{ id: "beam-free", cost: { input: 0 } }],
+    normalizeCatalog({ data: [{ id: "beam-contributor", cost: { input: 0, unknown: "ignored" } }] }).models,
+    [{ id: "beam-contributor", cost: { input: 0 } }],
   )
 })
 
@@ -132,20 +148,20 @@ test("normalizeCatalog preserves recommendations that reference catalog ids", as
 
 test("normalizeCatalog rejects recommendations that reference an absent model", () => {
   assert.throws(
-    () => normalizeCatalog({ data: [{ id: "glm-5.2" }], recommendations: { primary: "glm-5.3" } }),
+    () => normalizeCatalog({ data: [{ id: "glm-5.3-flash" }], recommendations: { primary: "glm-5.3" } }),
     /recommendation 'primary' must reference a model id/,
   )
   assert.throws(
-    () => normalizeCatalog({ data: [{ id: "glm-5.2" }], recommendations: { fastest: "glm-5.2" } }),
+    () => normalizeCatalog({ data: [{ id: "glm-5.3-flash" }], recommendations: { fastest: "glm-5.3-flash" } }),
     /unsupported recommendation role 'fastest'/,
   )
 })
 
 test("normalizeCatalog rejects ids outside the OpenAI-compatible allowlist", () => {
   // These ids exist on the live models endpoint but are served over a different
-  // protocol, are stealth/experimental, or are legacy. A raw /v1/models response
-  // must fail rather than publish unroutable models.
-  for (const id of ["gpt-6-luna", "gemini-4-argon", "omen-alpha", "glm-5.1"]) {
+  // protocol, are deprecated, or were retired. A raw /v1/models response must
+  // fail rather than publish unroutable models.
+  for (const id of ["gpt-6-luna", "claude-haiku-5-5", "gemini-4-argon", "text-embedding-3-small", "glm-5.2", "beam-free", "hy3"]) {
     assert.throws(
       () => normalizeCatalog({ data: [{ id }] }),
       /is not in the OpenAI-compatible allowlist/,
@@ -199,7 +215,7 @@ test("normalizeCatalog rejects duplicate and excessive model lists", () => {
 })
 
 test("normalizeCatalog accepts omitted optional metadata and an empty catalog", () => {
-  assert.deepEqual(normalizeCatalog({ data: [{ id: "glm-5.2" }] }).models, [{ id: "glm-5.2" }])
+  assert.deepEqual(normalizeCatalog({ data: [{ id: "glm-5.3-flash" }] }).models, [{ id: "glm-5.3-flash" }])
   assert.deepEqual(normalizeCatalog({ data: [] }).models, [])
 })
 
