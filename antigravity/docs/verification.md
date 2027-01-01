@@ -7,7 +7,13 @@ tier: 3
 
 # Verification
 
-The official 1.4.12 ARM64 archive matched the versioned Google manifest's
+Pin refresh (2026-12-31): the official 1.6.7 build 6098544143237120 x64 and ARM64
+archives were downloaded from the versioned Google storage paths, their SHA-512
+digests re-derived and recorded in `install.py`, and each was confirmed to
+contain one regular `antigravity` binary. The offline suite passes at these
+pins; real CLI execution was not rerun at 1.6.7.
+
+The earlier official 1.4.12 ARM64 archive matched the versioned Google manifest's
 SHA-512. `agy --help` ran. A synthetic HTTP probe observed a request to
 `/v1beta/models/test-model:streamGenerateContent` for an exact custom ID,
 plus a separate lightweight housekeeping request.

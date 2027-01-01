@@ -7,8 +7,13 @@ tier: 3
 
 # Verification
 
-The official 0.166.0 ARM64 archive matched its published SHA-256 and the binary
-ran on Linux ARM64. A real `codex exec` using a generated catalog and local
+Pin refresh (2026-12-31): the official 0.180.0 x64 and ARM64 archives were
+downloaded, their SHA-256 digests re-derived and matched the release's published
+checksums, and each was confirmed to contain the expected regular binary. The
+offline suite passes at these pins; real CLI execution was not rerun at 0.180.0.
+
+The earlier official 0.166.0 ARM64 archive matched its published SHA-256 and the
+binary ran on Linux ARM64. A real `codex exec` using a generated catalog and local
 synthetic Chat Completions transport returned `CODEX_PROBE_OK`, exit 0.
 This verifies the request path, not live upstream model access.
 

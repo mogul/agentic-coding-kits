@@ -26,11 +26,11 @@ facts and the neutral catalog; this kit owns pi's config and nothing else.
 
 ## What it does
 
-1. **Installs pi** at startup, unprivileged, pinned to `1.4.0`:
+1. **Installs pi** at startup, unprivileged, pinned to `1.12.0`:
 
    ```bash
    npm install -g --ignore-scripts --prefix "$HOME/.local" \
-     @earendil-works/pi-coding-agent@1.4.0
+     @earendil-works/pi-coding-agent@1.12.0
    ```
 
    `~/.local/bin` is on the guest's default PATH, so `pi` resolves from a bare
@@ -151,7 +151,7 @@ concluding the render failed. The config itself does not store the key.
 - The underlying install is a single npm package, so this kit runs that command
   directly against the public registry.
 
-The version is **pinned to `1.4.0`**, the reviewed stable release at the time of
+The version is **pinned to `1.12.0`**, the reviewed stable release at the time of
 authorship. Bump it deliberately, together with this README and the tests, after
 reviewing the new release's npm metadata (`engines.node`, lifecycle scripts).
 See [`docs/decisions/0001`](docs/decisions/0001-install-pi-from-npm-with-a-pinned-version.md).
@@ -246,7 +246,7 @@ suite (idempotency, broken-install recovery, hostile `HOME`, fail-soft registry
 failure, CA decode warning), the renderer tests, source-level regression guards,
 and `acq kit validate` when available. The renderer suite vendors a snapshot of
 the live `pi.dev` models schema so every emitted shape is validated offline.
-`RUN_ACQ=1` additionally creates a sandbox with both kits, waits for startup,
+`RUN_ACQ=1` additionally creates a sandbox with opencode-go selected through `ACQ_PROVIDER_KITS` and this agent kit, waits for startup,
 checks `command -v pi`, inspects the rendered `models.json`, and asserts that
 `pi --list-models` contains provider model ids. On an acq build without the
 decoupled provider pipeline it reports a SKIP with that reason rather than a

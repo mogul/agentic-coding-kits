@@ -9,7 +9,7 @@
 # Node/npm preflight that makes no sense in a non-interactive startup step. This
 # script runs the same underlying npm install directly.
 #
-# VERSION PIN: 1.4.0, the reviewed stable release. Bump deliberately, together
+# VERSION PIN: 1.12.0, the reviewed stable release. Bump deliberately, together
 # with the README and tests, after reviewing the new release's npm metadata
 # (engines.node and lifecycle scripts).
 #
@@ -32,7 +32,7 @@
 
 set -eu
 
-PI_VERSION="1.4.0"
+PI_VERSION="1.12.0"
 PI_PACKAGE="@earendil-works/pi-coding-agent@${PI_VERSION}"
 NPM_PREFIX="${HOME}/.local"
 STATE_DIR="${HOME}/.local/state/pi-coding-agent"

@@ -1,4 +1,4 @@
-litellm==1.100.4
+litellm==1.116.0
 mcp==2.3.0
 fastapi==0.162.0
 uvicorn==0.54.0

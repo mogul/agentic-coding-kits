@@ -46,7 +46,7 @@ def translate(data):
     if set(config) - {"temperature", "topP", "topK", "maxOutputTokens", "thinkingConfig"}:
         raise ValueError("unsupported generation settings")
     thinking = config.get("thinkingConfig", {})
-    # agy 1.4.12 emits this automatic envelope for ALL custom models. The kit
+    # agy 1.6.7 emits this automatic envelope for ALL custom models. The kit
     # explicitly operates in text/function mode, not Gemini reasoning mode.
     if thinking not in ({}, {"includeThoughts": True, "thinkingBudget": -1}, {"thinkingBudget": 0}):
         raise ValueError("thinking is unsupported")

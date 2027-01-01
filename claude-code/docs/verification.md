@@ -15,6 +15,18 @@ performed, and no VM was launched.
 
 ## Verification history
 
+### Kit pin refresh
+
+Claude Code 2.1.358, LiteLLM 1.116.0 and pip 26.3.1 were refreshed on
+2026-12-31. The x64 and ARM64 npm platform tarballs and the universal pip wheel
+were downloaded from their registries and their SHA-256 digests re-derived and
+recorded in `install.py`. The LiteLLM lock was recompiled with universal hashes;
+it adds `cachetools`, `h2`, `hpack` and `hyperframe` and keeps the patched
+`filelock==4.5.3`. The offline kit suite passes at these pins. The new Claude
+binary was not executed live and the refreshed bridge was not exercised against
+a live gateway in this session; earlier live observations below remain at the
+versions they name.
+
 ### Relocation check
 
 After copying this kit into `mogul/agentic-coding-kits`, the actual runtime

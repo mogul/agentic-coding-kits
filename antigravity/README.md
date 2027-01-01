@@ -7,7 +7,7 @@ tier: 3
 
 # Antigravity gateway kit
 
-**Experimental; not ready for deployment.** Installs Google's `agy` CLI 1.4.12
+**Experimental; not ready for deployment.** Installs Google's `agy` CLI 1.6.7
 on Linux ARM64 or x64—not the Antigravity editor launcher. Paseo supports it via
 its Antigravity provider plugin. Each invocation translates Gemini requests to
 the configured OpenAI-shaped model provider's **Chat Completions** endpoint.
@@ -36,7 +36,7 @@ or Google login is written. CA trust is supplied separately.
   from user model selection.
 - Text and ordinary function tools only; media, native Gemini search and
   thinking features are not supported. Upstream responses are buffered.
-  agy 1.4.12 always requests automatic thought output for custom models; the
+  agy 1.6.7 always requests automatic thought output for custom models; the
   kit explicitly ignores that automatic envelope in its text/function mode.
   No thought output or reasoning-effort guarantee is provided. Explicit effort
   flags and non-default thinking settings are rejected.
